@@ -1,0 +1,23 @@
+GPL-DOS 2000 development diagnostic floppy
+
+This disk contains original GPL-DOS programs under the GNU GPL version 3.
+Boot to COMMAND.COM, then use HELP for its current command subset.
+
+FORMAT /? describes formatting options. The current FORMAT supports
+1.44 MB floppy drives A: and B:, including quick/full format and labels.
+It also supports bounded FAT16 fixed volumes with 512-byte sectors, up to
+65535 sectors and 56 sectors per FAT. Wider layouts and error recovery are
+unfinished. Formatting erases the selected volume. Use disposable media.
+
+FIND searches file contents, and FC compares files in text or binary mode.
+Use FIND /? and FC /? for their supported development options.
+
+FDISK /STATUS reports fixed disks and partitions. FDISK opens its editing
+menus. Primary and extended creation, new logical chains, active flags,
+and primary, logical, empty extended, and non-DOS deletion are development
+subsets. Existing-chain allocation and broader disk layouts are unfinished.
+Restart after editing.
+
+This development disk is not a complete PC DOS replacement. Kernel and
+utility compatibility, broader diagnostic tools, and setup integration
+are still being developed. See LICENSE.TXT for licensing terms.
