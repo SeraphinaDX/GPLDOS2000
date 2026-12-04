@@ -1,0 +1,44 @@
+--- src/disk.inc
++++ src/disk.inc
+@@ -73,6 +73,7 @@
+     mov byte ptr ss:[bp+14], 0
+     jmp restore                     # this interface returns AL, not DOS CF errors
+ disk_dpb_invalid:
++    mov byte ptr [extended_locus],1
+     mov byte ptr ss:[bp+14], 0xff
+     jmp restore
+ 
+@@ -365,6 +366,8 @@
+     mov word ptr ss:[bp+8], ax
+     jmp restore
+ disk_allocation_invalid:
++    mov ax,15
++    call system_record_error
+     mov byte ptr ss:[bp+14], 0xff
+     jmp restore
+ 
+@@ -402,6 +405,8 @@
+     mov word ptr [disk_dpb_a+di+0x1e], bx
+     jmp restore
+ disk_free_invalid:
++    mov ax,15
++    call system_record_error
+     mov word ptr ss:[bp+14], 0xffff
+     jmp restore
+ 
+--- src/system.inc
++++ src/system.inc
+@@ -8,10 +8,12 @@
+     jmp success
+ 
+ system_get_drive:
++    mov byte ptr [extended_locus],1
+     mov al, byte ptr [current_drive]
+     mov byte ptr ss:[bp+14], al
+-    jmp success
++    jmp restore
+ system_set_drive:
++    mov byte ptr [extended_locus],1
+     mov dl, byte ptr ss:[bp+10]
+     cmp dl, byte ptr [fs_drive_count]
+     jae system_drive_unchanged

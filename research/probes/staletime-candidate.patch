@@ -1,0 +1,14 @@
+--- src/fwrite.inc
++++ src/fwrite.inc
+@@ -769,6 +769,11 @@
+     je file_datetime_get
+     cmp byte ptr ss:[bp+14],1
+     jne file_invalid_function
++    cmp byte ptr [di+26],0
++    je file_datetime_cached_set
++    mov ax,34
++    jmp error
++file_datetime_cached_set:
+     call sft_public_address
+     mov bx,ax
+     mov ax,PUBLIC_SFT_SEGMENT

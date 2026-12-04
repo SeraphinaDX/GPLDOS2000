@@ -1,0 +1,65 @@
+--- a/src/deviceparams.inc
++++ b/src/deviceparams.inc
+@@ -444,7 +444,7 @@
+     popad
+     ret
+ 
+-# Raw physical floppy reads. Fixed-disk addressing and fault policy remain open.
++# Original BIOS track transfers; logical fixed units add their EBR cylinder origin.
+ track_write:
+     mov byte ptr [track_mode],3
+     jmp track_start
+@@ -470,6 +470,7 @@
+     xor ax,ax
+     mov al,dh
+     inc ax
++    mov word ptr [track_heads],ax
+     cmp word ptr es:[di+1],ax
+     jae track_error
+     mov al,cl
+@@ -499,9 +500,34 @@
+     shr cl,6
+     mov ah,cl
+     inc ax
+-    cmp word ptr es:[di+3],ax
++    mov dx,word ptr es:[di+3]
++    cmp byte ptr [track_drive],0x80
++    jae track_fixed_cylinder
++    cmp dx,ax
+     jae track_error
+-    mov ax,word ptr es:[di+3]
++    jmp track_cylinder_ready
++track_fixed_cylinder:
++    # Fixed transfers use BIOS I/O for cylinder errors; AH08 can reserve a
++    # terminal physical cylinder that remains addressable through this API.
++    # A logical track origin is the EBR, not the data boot sector. Primary
++    # volumes have equal base/hidden values and therefore a zero origin.
++    pushad
++    movzx si,byte ptr [track_unit]
++    shl si,2
++    mov eax,dword ptr [fs_volume_bases+si]
++    sub eax,dword ptr [fs_volume_hidden+si]
++    movzx ecx,byte ptr [track_spt]
++    movzx edx,word ptr [track_heads]
++    imul ecx,edx
++    xor edx,edx
++    div ecx
++    movzx edx,word ptr es:[di+3]
++    add eax,edx
++    mov word ptr [track_cylinder],ax
++    popad
++    mov dx,word ptr [track_cylinder]
++track_cylinder_ready:
++    mov ax,dx
+     mov ch,al
+     ror ah,1
+     ror ah,1
+@@ -569,6 +595,8 @@
+ track_unsupported:
+     pop ds
+     jmp file_invalid_function
++track_heads: .word 0
++track_cylinder: .word 0
+ track_spt: .byte 0
+ track_drive: .byte 0
+ track_head: .byte 0

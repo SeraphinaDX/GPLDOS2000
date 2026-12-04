@@ -1,0 +1,11 @@
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -746,7 +746,7 @@
+     push ds
+     pop es
+     mov bx, offset fs_verify_buffer
+-    call fs_read
++    call fs_read_uncached
+     pop es
+     jc fs_verify_failed
+     mov si, offset fs_verify_buffer

@@ -1,0 +1,22 @@
+GPL-DOS 2000 development setup disk
+
+Boot this disk as A:. To create a bootable development floppy,
+insert a writable 1.44 MB floppy in B: and type SETUP.EXE B:.
+SETUP asks for confirmation before overwriting all sectors of B:.
+SETUP.EXE B: /YES explicitly skips the confirmation.
+The source disk in A: is read only. Hard disks are not installed.
+After success, move the destination floppy to A: and boot it.
+
+This is an incomplete original GPLv3 DOS implementation.
+Windows enhanced mode, a complete DOS shell and hard-disk setup
+remain unfinished. No IBM or Microsoft runtime is on this disk.
+See LICENSE.TXT for the license of the new implementation.
+
+FIND.EXE provides file search with /I /V /N /C /S switches and /? help.
+Example: FIND /I "GPL-DOS" README.TXT
+Redirected file input is supported; full FIND compatibility is unfinished.
+FC.EXE provides binary and initial text comparison.
+Use FC /B FILE1 FILE2 for binary or FC /L FILE1 FILE2 for text.
+
+COMMAND.COM provides the initial command prompt and COM/EXE execution.
+FDISK and FORMAT clones and a complete diagnostic disk remain unfinished.

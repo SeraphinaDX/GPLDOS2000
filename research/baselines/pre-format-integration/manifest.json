@@ -1,0 +1,13 @@
+{
+  "scope": "Main runtime immediately before validated FORMAT integration",
+  "sha256": {
+    "src/deviceparams.inc": "2c28a0fa06504f42eab888383f11a39ef12220cab6a14b722943117023f6143b",
+    "src/disk.inc": "4cb1efab7e218778611293b7c80811349b1e1e0a6b9c509f568326bcf98b3e21",
+    "src/ebr.inc": "95af681d101c890801d9f30f8063ab7c850aaf6f9657e183e8ac9cbf445e8788",
+    "src/fs.inc": "d3c30b4915a2a07da527788b8fceb275795fdf87e6903d8d94dfc806a5554255",
+    "build/kernel.bin": "0bb823c244c0241af2695c6253822f3cd83abc96d0c2e87fcb92236bc4e190f7",
+    "build/boot.bin": "9432c597a54a3cec11650eecc27d12e38b89439ed1fed37e7e646fc87d0f13f9",
+    "build/command.com": "1c0d8fcb8f5739400e0bea76f5eea1c1435baac82c59759c87898d06f3196618",
+    "build/gpldos.img": "54d2c8f175d0cd978cc2156f75b7bd15039e47a97962e0c883b76d42db237764"
+  }
+}

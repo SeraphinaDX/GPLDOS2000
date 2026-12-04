@@ -1,0 +1,6 @@
+{
+  "status": "passed",
+  "image_sha256": "f4ac2e641bd3830fd4d320173a3626a3c82918b55f242ab8ee87dd23d52adcec",
+  "comparison": "Independent source builds by diagnostic-test and diagnostic-setup-test match archived image bytes",
+  "archive_image": "build/diagnostic-previous-jrv7t1n9/media/diagnostic.img"
+}

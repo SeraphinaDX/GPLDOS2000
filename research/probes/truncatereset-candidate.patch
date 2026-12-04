@@ -1,0 +1,13 @@
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -5,6 +5,10 @@
+ # change-line checks also invalidate stale media state automatically.
+ fs_reset:
+     call data_buffer_flush
++    cmp byte ptr [file_fat_dirty],0
++    je fs_reset_fat_ready
++    call write_flush_fat_close
++fs_reset_fat_ready:
+     # Disk reset preserves caller carry and retains hardware extended state.
+     mov byte ptr [fs_loaded_drive],0xff
+     mov word ptr [fs_cached_lba],0xffff

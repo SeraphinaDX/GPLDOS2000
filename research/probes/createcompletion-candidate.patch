@@ -1,0 +1,10 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -101,6 +101,7 @@
+     mov word ptr [fs_cluster], 0
+     mov dword ptr [fs_size], 0
+     mov byte ptr [file_open_kind], 0
++    mov byte ptr [extended_locus],1
+     jmp file_open_slot
+ 
+ # Return fs_entry_lba/offset for a free entry in the resolved parent.

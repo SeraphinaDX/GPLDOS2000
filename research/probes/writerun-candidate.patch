@@ -1,0 +1,159 @@
+--- src/readrun.inc
++++ src/readrun.inc
+@@ -79,6 +79,11 @@
+     ret
+ 
+ read_run_transfer:
++    mov byte ptr [read_run_command],2
++    jmp data_run_transfer
++write_run_transfer:
++    mov byte ptr [read_run_command],3
++data_run_transfer:
+     push bx
+     push cx
+     mov bx,di
+@@ -87,7 +92,13 @@
+     mov cx,word ptr [read_run_count]
+     call read_run_bios
+     jnc read_run_accepted
++    cmp byte ptr [read_run_command],3
++    je data_run_write_error
+     call block_read_critical
++    jmp data_run_action
++data_run_write_error:
++    call block_write_critical
++data_run_action:
+     cmp al,1
+     je read_run_retry
+     test al,al
+@@ -126,7 +137,7 @@
+     mov dh,dl
+     mov dl,byte ptr [fs_drive]
+     mov ax,di
+-    mov ah,2
++    mov ah,byte ptr [read_run_command]
+     int 0x13
+     jnc read_run_bios_ok
+     mov byte ptr [fs_io_status],ah
+@@ -151,6 +162,11 @@
+     mov si,offset fs_dap
+     mov dl,0x80
+     mov ah,0x42
++    cmp byte ptr [read_run_command],3
++    jne data_run_edd_command
++    inc ah
++data_run_edd_command:
++    xor al,al
+     int 0x13
+     jnc read_run_bios_ok
+     mov byte ptr [fs_io_status],ah
+@@ -177,3 +193,5 @@
+ read_run_last_cluster: .word 0
+ read_run_last_sector: .word 0
+ read_run_attempts: .byte 0
++
++read_run_command: .byte 2
+--- src/blockcritical.inc
++++ src/blockcritical.inc
+@@ -1,6 +1,11 @@
+ # SPDX-License-Identifier: GPL-3.0-only
+ # Experimental data-read critical path; metadata and writes remain separate work.
+ block_read_critical:
++    mov ah,0x3e
++    jmp block_data_critical
++block_write_critical:
++    mov ah,0x3f
++block_data_critical:
+     push bx
+     mov al,12
+     cmp byte ptr [fs_io_status],0x10
+@@ -32,7 +37,6 @@
+     movzx di,al
+     mov bp,cs
+     mov si,offset disk_header
+-    mov ah,0x3e
+     mov al,byte ptr [fs_drive]
+     mov word ptr [system_critical_error],1
+     int 0x24
+--- src/fwrite.inc
++++ src/fwrite.inc
+@@ -278,7 +278,52 @@
+     jc fw_failed
+     test ax, ax
+     jz fw_finish                    # disk full: report actual written byte count
+-    mov cx, 512
++    # Direct existing-data runs; extension, gaps, partial edges and VERIFY
++    # retain the buffered path until their request contexts are implemented.
++    cmp byte ptr [verify_flag],0
++    jne fw_buffered_chunk
++    mov eax,dword ptr [fw_cursor]
++    cmp eax,dword ptr [fw_requested]
++    jb fw_buffered_chunk
++    test ax,511
++    jnz fw_buffered_chunk
++    cmp word ptr [fw_left],512
++    jb fw_buffered_chunk
++    mov di,word ptr [fw_file]
++    mov edx,dword ptr [di+4]
++    sub edx,eax
++    jc fw_buffered_chunk
++    cmp edx,512
++    jb fw_buffered_chunk
++    movzx eax,word ptr [fw_left]
++    cmp edx,eax
++    jae fw_run_left_ready
++    mov ax,dx
++fw_run_left_ready:
++    mov word ptr [fs_range_left],ax
++    mov ax,word ptr [fw_sector_in_cluster]
++    mov word ptr [fs_range_cluster_sector],ax
++    mov si,word ptr [di+24]
++    les di,dword ptr [fw_user]
++    call read_run_plan
++    cmp word ptr [read_run_count],0
++    je fw_buffered_chunk
++    call write_run_transfer
++    jc fw_failed
++    mov word ptr [fw_chunk],ax
++    mov di,word ptr [fw_file]
++    mov si,word ptr [read_run_last_cluster]
++    mov word ptr [di+24],si
++    movzx eax,word ptr [fw_chunk]
++    add eax,dword ptr [fw_cursor]
++    dec eax
++    shr eax,9
++    mov cl,byte ptr [fs_cluster_shift]
++    shr eax,cl
++    mov word ptr [di+22],ax
++    jmp fw_write_count
++fw_buffered_chunk:
++    mov cx,512
+     mov bx, word ptr [fw_cursor]
+     and bx, 511
+     mov word ptr [fw_sector_offset], bx
+@@ -320,8 +365,24 @@
+ fw_write_sector:
+     mov ax, word ptr [fw_lba]
+     mov bx, offset fs_sector
++fw_data_retry:
+     call fs_write
+-    jc fw_write_failed
++    jnc fw_write_count
++    push ax
++    call block_write_critical
++    cmp al,1
++    je fw_data_again
++    test al,al
++    jz fw_data_ignored
++    pop ax
++    mov ax,83
++    jmp fw_failed
++fw_data_again:
++    pop ax
++    jmp fw_data_retry
++fw_data_ignored:
++    pop ax
++fw_write_count:
+     movzx eax, word ptr [fw_chunk]
+     mov edx, dword ptr [fw_cursor]
+     add dword ptr [fw_cursor], eax

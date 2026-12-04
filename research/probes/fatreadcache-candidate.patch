@@ -1,0 +1,117 @@
+--- a/src/bufferpool.inc
++++ b/src/bufferpool.inc
+@@ -382,3 +382,94 @@
+     pop es
+     popad
+     ret
++
++# SI=cluster. Clean FAT sectors share the pool. Pending full-FAT state remains
++# authoritative under the existing writer until dirty metadata joins the pool.
++buffer_pool_fat_read:
++    pushad
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_fat_read_done
++    cmp byte ptr [file_fat_dirty],0
++    jne buffer_pool_fat_read_done
++    call buffer_pool_fat_position
++buffer_pool_fat_read_next:
++    call buffer_pool_fat_sector
++    inc ax
++    loop buffer_pool_fat_read_next
++buffer_pool_fat_read_done:
++    popad
++    ret
++
++# AX=first primary-FAT LBA, CX=one or two sectors for the entry word.
++buffer_pool_fat_position:
++    mov ax,si
++    cmp byte ptr [fs_fat_bits],16
++    je buffer_pool_fat_position16
++    shr ax,1
++    add ax,si
++    jmp buffer_pool_fat_position_ready
++buffer_pool_fat_position16:
++    shl ax,1
++buffer_pool_fat_position_ready:
++    mov dx,ax
++    and dx,511
++    shr ax,9
++    inc ax
++    mov cx,1
++    cmp dx,511
++    jne buffer_pool_fat_position_done
++    inc cx
++buffer_pool_fat_position_done:
++    ret
++
++buffer_pool_fat_sector:
++    pushad
++    push es
++    mov dx,ax
++    dec dx
++    shl dx,9
++    add dx,word ptr [fs_fat_offset]
++    mov es,word ptr [fs_fat_segment]
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_fat_sector_miss
++    push ax
++    push ds
++    mov si,bx
++    add si,16
++    mov di,dx
++    mov ax,word ptr [buffer_pool_segment]
++    mov ds,ax
++    mov cx,256
++    rep movsw
++    pop ds
++    pop ax
++    call buffer_pool_promote
++    jmp buffer_pool_fat_sector_done
++buffer_pool_fat_sector_miss:
++    mov bx,dx
++    call buffer_pool_save_clean_root
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_fat_sector_done
++    mov es,word ptr [buffer_pool_segment]
++    mov byte ptr es:[bx+2],2
++buffer_pool_fat_sector_done:
++    pop es
++    popad
++    ret
++
++# FAT12 may modify a packed word crossing a sector boundary. Invalidate both
++# cached sectors before mutating the private image, preserving the new value AX.
++buffer_pool_invalidate_fat_entry:
++    pushad
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_invalidate_fat_done
++    call buffer_pool_fat_position
++buffer_pool_invalidate_fat_next:
++    call buffer_pool_invalidate_clean
++    inc ax
++    loop buffer_pool_invalidate_fat_next
++buffer_pool_invalidate_fat_done:
++    popad
++    ret
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -750,6 +750,7 @@
+ 
+ # SI=cluster -> AX=FAT12/FAT16 entry; BX and ES preserved.
+ fs_fat_get:
++    call buffer_pool_fat_read
+     push bx
+     push es
+     mov es, word ptr [fs_fat_segment]
+--- a/src/write.inc
++++ b/src/write.inc
+@@ -182,6 +182,7 @@
+ 
+ # SI=cluster, AX=new FAT entry; FAT12 preserves its adjacent packed entry.
+ fs_fat_set:
++    call buffer_pool_invalidate_fat_entry
+     push bx
+     push dx
+     push es

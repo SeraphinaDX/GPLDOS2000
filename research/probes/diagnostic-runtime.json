@@ -1,0 +1,15 @@
+{
+  "scope": "Original runtime verified by full85-command regression; DOS/diagnostic milestone incomplete",
+  "files": {
+    "deviceparams.inc": {
+      "base_sha256": "d798967f3e8a8baea0f8230ee5d2acfe88fe04cdb9098d0e9ecc8e1e45ee38c7",
+      "candidate_sha256": "52769e0beff14bbe32ceb7fd546401d8e8f7dfe714c149a5ca0065c416595def"
+    }
+  },
+  "patch_sha256": "f15272bc24c01fbadc420f672ce20f47135f56e738a48959dbcf943e2e11c9ae",
+  "kernel_sha256": "72cc2f4e94e1bc5470d7ca3cceadea764d7ed5ed597c09819a523fbc5cd9be8a",
+  "command_sha256": "b93c9b9ab53a0812544a8deb466c2ebe67aa823f75600dafb684fea77281dae6",
+  "integrated_to_main": true,
+  "validation": "build/candidates/logical-track-v11/build/full-validation.json",
+  "previous_baseline": "research/baselines/pre-logical-track-v11-integration"
+}

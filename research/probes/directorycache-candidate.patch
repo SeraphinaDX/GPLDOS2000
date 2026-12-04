@@ -1,0 +1,25 @@
+--- a/src/fileclock.inc
++++ b/src/fileclock.inc
+@@ -38,7 +38,11 @@
+ file_clock_refresh_retry:
+     call data_buffer_flush
+     jc file_clock_close_error
++    push dword ptr [di+4]
++    push word ptr [di+2]
+     call file_refresh
++    pop word ptr [di+2]
++    pop dword ptr [di+4]
+     jnc file_clock_refresh_ready
+     cmp ax,30
+     jne file_clock_close_error
+@@ -90,6 +94,10 @@
+     mov al,byte ptr [di+20]
+     mov byte ptr [si+11],al
+ file_clock_archive_ready:
++    mov ax,word ptr [di+2]
++    mov word ptr [si+26],ax
++    mov eax,dword ptr [di+4]
++    mov dword ptr [si+28],eax
+     mov ax,word ptr [di+16]
+ file_clock_metadata_retry:
+     call fs_write

@@ -1,0 +1,631 @@
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -90,6 +90,11 @@
+ fs_select_buffer_ready:
+     cmp al, byte ptr [fs_drive_count]
+     jae fs_select_invalid
++    push bx
++    movzx bx,al
++    cmp byte ptr [device_access_flags+bx],0
++    pop bx
++    je fs_select_inaccessible
+     call fs_save_fat_owner
+     call fs_media_check
+     cmp al, byte ptr [fs_loaded_drive]
+@@ -179,6 +184,34 @@
+     popa
+     pop es
+     mov ax, 30
++    stc
++    ret
++# DOS metadata requests surface inaccessible media through INT24. Raw INT25/26
++# are checked separately and return error7 without invoking this callback.
++fs_select_inaccessible:
++    push es
++    pusha
++    call fs_save_fat_owner
++    mov byte ptr [fs_drive],al
++    mov byte ptr [fs_loaded_drive],0xff
++    mov ah,0x1c
++    cmp byte ptr ss:[bp+15],0x36
++    je fs_access_fat_area
++    cmp byte ptr ss:[bp+15],0x32
++    jne fs_access_prompt
++fs_access_fat_area:
++    mov ah,0x1a
++fs_access_prompt:
++    call block_access_critical
++    cmp al,1
++    popa
++    pop es
++    je fs_select_buffer_ready
++    mov ax,30
++    cmp byte ptr ss:[bp+15],0x4e
++    jne fs_access_failed
++    mov ax,18
++fs_access_failed:
+     stc
+     ret
+ fs_select_invalid:
+@@ -957,40 +990,121 @@
+     jne fs_bpb_invalid
+     cmp byte ptr [fs_drive], 2
+     jb fs_validate_floppy
+-    cmp word ptr [fs_sector+19], 49152
+-    jne fs_validate_floppy
+-    cmp byte ptr [fs_sector+13], 4
++    cmp byte ptr [device_bpb_ready],0
++    je fs_fixed_stored_bpb
++    push es
++    push si
++    push cs
++    pop es
++    mov si,offset fs_sector
++    call device_bpb_version
++    pop si
++    pop es
++    cmp al,2
++    je fs_bpb_invalid
++    test al,al
++    jnz fs_fixed_stored_bpb
++    # Legacy version fields use the startup-synthesized fixed-volume BPB.
++    # Only the in-memory interpretation changes; raw sector bytes stay on disk.
++    push ds
++    push es
++    push si
++    push di
++    movzx si,byte ptr [fs_drive]
++    imul si,si,25
++    mov ax,offset DISK_BPB_SEGMENT
++    push cs
++    pop es
++    mov ds,ax
++    mov di,offset fs_sector+11
++    mov cx,25
++    cld
++    rep movsb
++    pop di
++    pop si
++    pop es
++    pop ds
++fs_fixed_stored_bpb:
++    cmp word ptr [fs_sector+19],2880
++    je fs_validate_floppy
++    cmp byte ptr [fs_sector+21],0xf8
+     jne fs_bpb_invalid
+-    cmp word ptr [fs_sector+17], 512
++    mov ax,word ptr [fs_sector+17]
++    test ax,ax
++    jz fs_bpb_invalid
++    cmp ax,512
++    ja fs_bpb_invalid
++    test al,15
++    jnz fs_bpb_invalid
++    shr ax,4
++    mov word ptr [fs_root_sectors],ax
++    mov ax,word ptr [fs_sector+19]
++    test ax,ax
++    jnz fs_fixed_total_ready
++    cmp word ptr [fs_sector+34],0
+     jne fs_bpb_invalid
+-    cmp byte ptr [fs_sector+21], 0xf8
+-    jne fs_bpb_invalid
+-    cmp word ptr [fs_sector+22], 48
+-    jne fs_bpb_invalid
+-    cmp word ptr [fs_sector+24], 63
+-    jne fs_bpb_invalid
+-    cmp word ptr [fs_sector+26], 16
+-    jne fs_bpb_invalid
+-    mov word ptr [fs_spc], 4
+-    mov byte ptr [fs_cluster_shift], 2
+-    mov word ptr [fs_total_sectors], 49152
+-    mov word ptr [fs_max_cluster], 12256
+-    mov word ptr [fs_root_start], 97
+-    mov word ptr [fs_root_sectors], 32
+-    mov word ptr [fs_data_start], 129
+-    mov word ptr [fs_fat_sectors], 48
+-    mov byte ptr [fs_fat_bits], 16
+-    mov word ptr [fs_fat_offset], 0
+-    mov word ptr [fs_fat_segment], 0x0900
++    mov ax,word ptr [fs_sector+32]
++fs_fixed_total_ready:
++    mov word ptr [fs_total_sectors],ax
++    movzx ax,byte ptr [fs_sector+13]
++    test ax,ax
++    jz fs_bpb_invalid
++    mov cx,ax
++    dec cx
++    test ax,cx
++    jnz fs_bpb_invalid
++    mov word ptr [fs_spc],ax
++    bsf cx,ax
++    mov byte ptr [fs_cluster_shift],cl
++    mov ax,word ptr [fs_sector+22]
++    test ax,ax
++    jz fs_bpb_invalid
++    # Current full-FAT scratch occupies physical9000..FFFF; wider FATs need
++    # a separately allocated buffer before this bound can safely increase.
++    cmp ax,56
++    ja fs_bpb_invalid
++    mov word ptr [fs_fat_sectors],ax
++    shl ax,1
++    inc ax
++    mov word ptr [fs_root_start],ax
++    add ax,word ptr [fs_root_sectors]
++    mov word ptr [fs_data_start],ax
++    cmp ax,word ptr [fs_total_sectors]
++    jae fs_bpb_invalid
++    mov dx,word ptr [fs_total_sectors]
++    sub dx,ax
++    mov ax,dx
++    xor dx,dx
++    div word ptr [fs_spc]
++    cmp ax,4086
++    jb fs_bpb_invalid
++    inc ax
++    mov word ptr [fs_max_cluster],ax
++    inc ax
++    mov cx,word ptr [fs_fat_sectors]
++    shl cx,8
++    cmp ax,cx
++    ja fs_bpb_invalid
++    mov byte ptr [fs_fat_bits],16
++    mov word ptr [fs_fat_offset],0
++    mov word ptr [fs_fat_segment],0x0900
+     call disk_current_dpb
+-    mov byte ptr [bx+4], 3
+-    mov byte ptr [bx+5], 2
+-    mov word ptr [bx+9], 512
+-    mov word ptr [bx+11], 129
+-    mov word ptr [bx+13], 12256
+-    mov byte ptr [bx+15], 48
+-    mov word ptr [bx+16], 97
+-    mov byte ptr [bx+22], 0xf8
++    mov al,byte ptr [fs_spc]
++    dec al
++    mov byte ptr [bx+4],al
++    mov al,byte ptr [fs_cluster_shift]
++    mov byte ptr [bx+5],al
++    mov ax,word ptr [fs_sector+17]
++    mov word ptr [bx+9],ax
++    mov ax,word ptr [fs_data_start]
++    mov word ptr [bx+11],ax
++    mov ax,word ptr [fs_max_cluster]
++    mov word ptr [bx+13],ax
++    mov al,byte ptr [fs_fat_sectors]
++    mov byte ptr [bx+15],al
++    mov ax,word ptr [fs_root_start]
++    mov word ptr [bx+16],ax
++    mov byte ptr [bx+22],0xf8
+     clc
+     ret
+ fs_validate_floppy:
+--- a/src/process.inc
++++ b/src/process.inc
+@@ -121,13 +121,30 @@
+     mov di, 0x6d
+     mov cx, 11
+     rep stosb
+-    # Copy optional FCB parameter blocks, at most the 16-byte unopened layout.
++    # Copy the two unopened FCB prefixes and reset their trailing words.
+     mov si, offset exec_fcbs
+     mov di, 0x5c
+     call exec_copy_fcb
+     mov si, offset exec_fcbs+4
+     mov di, 0x6c
+     call exec_copy_fcb
++    # AL/AH report invalid default-FCB drive numbers at child entry.
++    push ax
++    push dx
++    xor ax,ax
++    mov dl,byte ptr es:[0x5c]
++    cmp dl,byte ptr [fs_drive_count]
++    jbe exec_first_fcb_valid
++    mov al,0xff
++exec_first_fcb_valid:
++    mov dl,byte ptr es:[0x6c]
++    cmp dl,byte ptr [fs_drive_count]
++    jbe exec_second_fcb_valid
++    mov ah,0xff
++exec_second_fcb_valid:
++    mov word ptr [exec_initial_ax],ax
++    pop dx
++    pop ax
+     # Validate and copy the command tail from the parent's parameter block.
+     push ds
+     lds si, dword ptr [exec_tail_source]
+@@ -219,7 +236,7 @@
+     cli
+     mov ss, dx
+     mov sp, cx
+-    xor ax, ax
++    mov ax,word ptr cs:[exec_initial_ax]
+     xor bx, bx
+     xor cx, cx
+     xor dx, dx
+@@ -257,16 +274,18 @@
+     pop ax
+     jmp error
+ 
++# PC DOS dereferences explicit far pointers, including0000:0000; copy only
++# the unopened12-byte prefix and reset the block/record-size fields.
+ exec_copy_fcb:
+-    cmp word ptr [si+2], 0
+-    jne exec_fcb_present
+-    cmp word ptr [si], 0
+-    je exec_fcb_done
+-exec_fcb_present:
+     push ds
+     lds si, dword ptr [si]
+-    mov cx, 16
++    mov cx,12
+     rep movsb
++    push ax
++    xor ax,ax
++    stosw
++    stosw
++    pop ax
+     pop ds
+ exec_fcb_done:
+     ret
+@@ -369,3 +388,5 @@
+     mov ax, word ptr ss:[bp+8]
+     mov word ptr [current_psp], ax
+     jmp success
++
++exec_initial_ax: .word 0
+--- a/src/console.inc
++++ b/src/console.inc
+@@ -436,6 +436,8 @@
+ console_line_zero:
+     mov byte ptr ss:[bp+14], 0
+     jmp restore
+-console_line_width: .space 256
+-console_line_buffer: .space 256
++# Line bytes and widths are written before use; reserve them above the
++# downward F000 stack, separately from CONFIG scratch atF000..F17F.
++.equ console_line_width,0xf200
++.equ console_line_buffer,0xf300
+ console_scan: .byte 0
+--- a/src/fcb.inc
++++ b/src/fcb.inc
+@@ -25,16 +25,24 @@
+     inc si
+     jmp fcb_skip
+ fcb_drive:
++    mov al,byte ptr [si]
++    call fcb_terminator
++    jc fcb_default_drive
+     cmp byte ptr [si+1], ':'
+     jne fcb_default_drive
+     mov al, byte ptr [si]
+-    and al, 0xdf
++    cmp al,'a'
++    jb fcb_drive_upper
++    cmp al,'z'
++    ja fcb_drive_upper
++    sub al,32
++fcb_drive_upper:
+     sub al, 'A'-1
++    mov byte ptr es:[di],al
+     cmp al, 1
+     jb fcb_bad_drive
+     cmp al, byte ptr cs:[fs_drive_count]
+     ja fcb_bad_drive
+-    mov byte ptr es:[di], al
+     add si, 2
+     jmp fcb_name
+ fcb_bad_drive:
+@@ -130,7 +138,7 @@
+     push di
+     push cx
+     mov di, offset fcb_terms
+-    mov cx, 10
++    mov cx, 13
+ fcb_term_scan:
+     cmp al, byte ptr cs:[di]
+     je fcb_term_found
+@@ -147,3 +155,5 @@
+     stc
+     ret
+ fcb_terms: .ascii ":;,=+<>|/\\"
++
++    .byte 34,91,93
+--- a/src/mount.inc
++++ b/src/mount.inc
+@@ -84,6 +84,7 @@
+     shl bx, 2
+     mov eax, dword ptr [si+8]
+     mov dword ptr [fs_volume_bases+bx], eax
++    mov dword ptr [fs_volume_hidden+bx],eax
+     mov eax, dword ptr [si+12]
+     mov dword ptr [fs_volume_sizes+bx], eax
+     inc byte ptr [fs_drive_count]
+@@ -136,6 +137,7 @@
+ fs_volume_base: .long 0
+ fs_partition_size: .long 0
+ fs_partition_type: .byte 0
++fs_volume_hidden: .space 4*FS_MAX_DRIVES
+ fs_volume_bases: .space 4*FS_MAX_DRIVES
+ fs_volume_sizes: .space 4*FS_MAX_DRIVES
+ fs_volume_types: .space FS_MAX_DRIVES
+--- a/src/ebr.inc
++++ b/src/ebr.inc
+@@ -95,8 +95,11 @@
+     cmp ebx, edx
+     jb fs_extended_done
+ fs_extended_add:
++    push dword ptr [si+8]
+     mov dword ptr [si+8], eax
+     call fs_discover_add
++    pop eax
++    mov dword ptr [fs_volume_hidden+bx],eax
+ fs_extended_advance:
+     mov eax, dword ptr [fs_extended_next]
+     test eax, eax
+--- a/src/config.inc
++++ b/src/config.inc
+@@ -328,8 +328,10 @@
+ config_invalid_text: .ascii "CONFIG.SYS: invalid LASTDRIVE\r\n$"
+ config_invalid_files_text: .ascii "CONFIG.SYS: invalid FILES\r\n$"
+ config_invalid_break_text: .ascii "CONFIG.SYS: invalid BREAK\r\n$"
+-config_line: .space 128
+-config_block: .space 256
++# CONFIG buffers occupy reserved space above the downward-growing F000 stack.
++# The first MCB starts at offsetFFF0; these buffers end atF180.
++.equ config_line,0xf000
++.equ config_block,0xf080
+ 
+ config_buffers: .ascii "BUFFERS"
+ config_buffers_setting: .word 15
+--- a/src/shellexec.inc
++++ b/src/shellexec.inc
+@@ -70,6 +70,7 @@
+     pop es
+     mov ax, cs
+     mov word ptr [exec_params+4], ax
++    call shell_exec_prepare_fcbs
+     call shell_exec_check
+     jnc shell_exec_found
+     cmp byte ptr [shell_implicit_extension], 0
+@@ -110,3 +111,74 @@
+     stc
+     ret
+ 
++
++# Original argument-FCB preparation. Pick whole argument boundaries before
++# calling DOS's parser, which can stop inside an argument's path.
++shell_exec_prepare_fcbs:
++    push cs
++    pop es
++    mov di,offset exec_fcb_first
++    xor ax,ax
++    mov cx,16
++    cld
++    rep stosw
++    mov di,offset exec_fcb_first
++    mov si,offset exec_tail+1
++    mov cx,2
++shell_fcb_argument:
++    mov al,byte ptr [si]
++    call shell_fcb_delimiter
++    jne shell_fcb_begin
++    inc si
++    jmp shell_fcb_argument
++shell_fcb_begin:
++    cmp al,'/'
++    jne shell_fcb_drive
++    inc si
++shell_fcb_drive:
++    cmp byte ptr [si+1],':'
++    jne shell_fcb_boundary
++    mov al,byte ptr [si]
++    and al,0xdf
++    sub al,'A'-1
++    cmp al,1
++    jb shell_fcb_boundary
++    cmp al,26
++    ja shell_fcb_boundary
++    mov byte ptr es:[di],al
++shell_fcb_boundary:
++    mov bx,si
++shell_fcb_scan:
++    mov al,byte ptr [bx]
++    cmp al,13
++    je shell_fcb_parse
++    call shell_fcb_delimiter
++    je shell_fcb_parse
++    inc bx
++    jmp shell_fcb_scan
++shell_fcb_parse:
++    push cx
++    push bx
++    push di
++    mov ax,0x2901
++    int 0x21
++    pop di
++    pop si
++    pop cx
++    add di,16
++    loop shell_fcb_argument
++    ret
++shell_fcb_delimiter:
++    cmp al,' '
++    je shell_fcb_delimiter_done
++    cmp al,9
++    je shell_fcb_delimiter_done
++    cmp al,','
++    je shell_fcb_delimiter_done
++    cmp al,';'
++    je shell_fcb_delimiter_done
++    cmp al,'='
++    je shell_fcb_delimiter_done
++    cmp al,10
++shell_fcb_delimiter_done:
++    ret
+--- a/src/command.s
++++ b/src/command.s
+@@ -501,4 +501,6 @@
+ shell_suffix: .word 0
+ exec_filename: .space 68
+ exec_tail: .space 128
+-exec_params: .word 0,exec_tail,0,0x5c,0,0x6c,0
++exec_params: .word 0,exec_tail,0,exec_fcb_first,0,exec_fcb_second,0
++exec_fcb_first: .space 16
++exec_fcb_second: .space 16
+--- a/src/absolute.inc
++++ b/src/absolute.inc
+@@ -25,6 +25,12 @@
+     cmp al,byte ptr [fs_drive_count]
+     jae absolute_invalid_drive
+     mov byte ptr [absolute_drive],al
++    movzx bx,al
++    cmp byte ptr [device_access_flags+bx],0
++    jne absolute_access_ready
++    mov ax,7
++    jmp absolute_error
++absolute_access_ready:
+     call fs_select_drive
+     jc absolute_bad_sector
+     # PUSH DS, PUSH ES, PUSHA puts caller DS at18, ES at16.
+--- a/src/blockcritical.inc
++++ b/src/blockcritical.inc
+@@ -31,6 +31,11 @@
+ block_metadata_ready:
+     pop bx
+     jmp block_data_critical
++block_access_critical:
++    inc word ptr [block_critical_serial]
++    push bx
++    mov al,7
++    jmp block_code_ready
+ block_data_critical:
+     inc word ptr [block_critical_serial]
+     push bx
+--- a/src/deviceparams.inc
++++ b/src/deviceparams.inc
+@@ -4,6 +4,10 @@
+     call file_ioctl_drive
+     jc error
+     mov ax,word ptr ss:[bp+12]
++    cmp ax,0x0867
++    je device_access_get
++    cmp ax,0x0847
++    je device_access_set
+     cmp ax,0x0842
+     je format_query
+     cmp ax,0x0840
+@@ -203,7 +207,57 @@
+     .word 9,18,2
+     .long 0,0
+ 
++# Original volume-access state; get/set touch memory, not the medium.
++device_access_get:
++    movzx bx,bl
++    mov al,byte ptr [device_access_flags+bx-1]
++    mov es,word ptr ss:[bp+16]
++    mov di,word ptr ss:[bp+10]
++    mov byte ptr es:[di+1],al
++    jmp success
++device_access_set:
++    movzx bx,bl
++    mov es,word ptr ss:[bp+16]
++    mov di,word ptr ss:[bp+10]
++    xor ax,ax
++    cmp byte ptr es:[di+1],0
++    setne al
++    mov byte ptr [device_access_flags+bx-1],al
++    jmp success
++device_access_flags: .byte 1,1
++    .fill FS_MAX_DRIVES-2,1,0
++
++# ES:SI boot sector. 0=synthesized legacy geometry,1=stored BPB,
++# 2=unsupported old .0 identifier. No vendor implementation code.
++device_bpb_version:
++    cmp word ptr es:[si+8],0x2e32
++    jne device_version_other
++    cmp byte ptr es:[si+10],'0'
++    je device_version_current
++device_version_other:
++    cmp word ptr es:[si+8],0x2e30
++    jne device_version_later
++    mov al,byte ptr es:[si+7]
++    sub al,'1'
++    and al,0xfe
++    jz device_version_current
++    mov al,2
++    ret
++device_version_later:
++    cmp word ptr es:[si+8],0x2e33
++    jb device_version_legacy
++    ja device_version_current
++    cmp byte ptr es:[si+10],'1'
++    jb device_version_legacy
++device_version_current:
++    mov al,1
++    ret
++device_version_legacy:
++    xor al,al
++    ret
++
+ # Startup-only fixed-volume BPB snapshot. Existing25-byte slots avoid new data.
++device_bpb_ready: .byte 0
+ device_cache_fixed:
+     pushad
+     push es
+@@ -236,6 +290,7 @@
+     mov cx,(25*FS_MAX_DRIVES)/2
+     cld
+     rep stosw
++    mov word ptr [device_access_flags],0x0101
+     mov bx,2
+ device_cache_next:
+     cmp bl,byte ptr [fs_drive_count]
+@@ -266,6 +321,18 @@
+     dec ah
+     test al,ah
+     jnz device_cache_defaults
++    mov byte ptr [device_access_flags+bx],1
++    cmp byte ptr [fs_volume_types+bx],0
++    je device_cache_copy
++    xor si,si
++    call device_bpb_version
++    cmp al,1
++    je device_cache_copy
++    cmp al,2
++    jne device_cache_defaults
++    mov byte ptr [device_access_flags+bx],0
++    jmp device_cache_defaults
++device_cache_copy:
+     pop es
+     imul di,bx,25
+     add di,offset disk_bpbs
+@@ -279,6 +346,11 @@
+     cld
+     rep movsb
+     pop ds
++    push bx
++    shl bx,2
++    mov eax,dword ptr [fs_volume_hidden+bx]
++    pop bx
++    mov dword ptr es:[di-8],eax
+     jmp device_cache_advance
+ device_cache_defaults:
+     pop es
+@@ -287,6 +359,7 @@
+     inc bx
+     jmp device_cache_next
+ device_cache_done:
++    mov byte ptr [device_bpb_ready],1
+     pop es
+     popad
+     ret
+@@ -309,7 +382,7 @@
+     stosw
+     shl bx,2
+     mov eax,dword ptr [fs_volume_sizes+bx]
+-    mov edx,dword ptr [fs_volume_bases+bx]
++    mov edx,dword ptr [fs_volume_hidden+bx]
+     mov dword ptr es:[di+9],edx
+     mov dword ptr es:[di+13],0
+     mov word ptr es:[di],ax

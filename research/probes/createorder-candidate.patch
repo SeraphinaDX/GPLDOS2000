@@ -1,0 +1,30 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -53,6 +53,27 @@
+     jc error
+     mov ax, word ptr [fs_cluster]
+     mov word ptr [fc_old_cluster], ax
++    # Existing creation releases the tail before publishing the zero-size entry.
++    # A failed directory write leaves the original first cluster at EOF.
++    test ax,ax
++    jz fc_entry_ready
++    mov si,ax
++    call fs_fat_get
++    call file_is_eof
++    jnc fc_entry_ready
++    mov si,ax
++    call file_free_chain
++    jc error
++    mov si,word ptr [fc_old_cluster]
++    mov ax,0xfff
++    cmp byte ptr [fs_fat_bits],16
++    jne fc_tail_eof
++    mov ax,0xffff
++fc_tail_eof:
++    call fs_fat_set
++    mov byte ptr [file_fat_dirty],1
++    call file_flush_fat
++    jc error
+     jmp fc_entry_ready
+ fc_new:
+     cmp ax, 2

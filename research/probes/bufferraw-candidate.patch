@@ -1,0 +1,20 @@
+--- a/src/disk.inc
++++ b/src/disk.inc
+@@ -240,7 +240,7 @@
+     push cs
+     pop es
+     mov bx, offset fs_sector
+-    call fs_read
++    call fs_read_uncached
+     jc disk_request_read_error
+     les di, dword ptr [disk_buffer]
+     mov si, offset fs_sector
+@@ -262,7 +262,7 @@
+     jc disk_request_write_error
+     cmp byte ptr [disk_transfer_write], 2
+     jne disk_request_buffer_advance
+-    call fs_read
++    call fs_read_uncached
+     jc disk_request_read_error
+     push ds
+     lds si, dword ptr [disk_buffer]

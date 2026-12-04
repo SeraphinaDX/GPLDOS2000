@@ -1,0 +1,48 @@
+--- a/src/write.inc
++++ b/src/write.inc
+@@ -233,11 +233,16 @@
+     pop es
+     ret
+ write_flush_fat_critical:
++    mov byte ptr [fat_primary_complete],0
+     push es
+     mov es, word ptr [fs_fat_segment]
+     mov ax, 1
+     mov di, 2
+ write_fat_copy_critical:
++    cmp di,1
++    jne write_fat_copy_state_ready
++    mov byte ptr [fat_primary_complete],1
++write_fat_copy_state_ready:
+     mov bx, word ptr [fs_fat_offset]
+     mov cx, word ptr [fs_fat_sectors]
+ write_fat_sector_critical:
+@@ -348,3 +353,5 @@
+     ret
+ directory_growth_tail: .word 0
+ directory_growth_cluster: .word 0
++
++fat_primary_complete: .byte 0
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -131,7 +131,19 @@
+     jmp fc_metadata_retry
+ fc_metadata_written:
+     cmp byte ptr [fc_pending_fat_fail],0
+-    jne fc_critical_fail
++    je fc_metadata_no_pending_fail
++    cmp byte ptr [fat_primary_complete],0
++    je fc_critical_fail
++    # Primary FAT is durable; retain the cached truncation through mirror Fail.
++    mov si,word ptr [fc_old_cluster]
++    xor ax,ax
++    call fs_fat_set
++    mov byte ptr [file_fat_dirty],1
++    mov word ptr [file_alloc_hint],2
++    mov al,byte ptr [fs_drive]
++    mov byte ptr [fs_loaded_drive],al
++    jmp fc_critical_fail
++fc_metadata_no_pending_fail:
+     mov si, word ptr [fc_old_cluster]
+     call file_free_chain
+     jc error

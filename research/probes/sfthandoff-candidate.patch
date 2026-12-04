@@ -1,0 +1,10 @@
+--- a/src/blockcritical.inc
++++ b/src/blockcritical.inc
+@@ -65,6 +65,7 @@
+     mov si,offset disk_header
+     mov al,byte ptr [fs_drive]
+     mov word ptr [system_critical_error],1
++    call sft_public_export
+     int 0x24
+     mov bp,sp
+     mov byte ptr ss:[bp+32],al

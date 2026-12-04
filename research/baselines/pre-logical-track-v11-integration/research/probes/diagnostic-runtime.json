@@ -1,0 +1,59 @@
+{
+  "scope": "Original runtime verified by full85-command regression; DOS/diagnostic milestone incomplete",
+  "files": {
+    "fs.inc": {
+      "base_sha256": "3d74045a6fda29385dcc36c9513274e3485941ef87ba33cf7eea63dc6f2440d4",
+      "candidate_sha256": "f9d0ddbeab59b7741a9bdb318abc917acccc46a283e19d65cb69ff4c3360e3d0"
+    },
+    "process.inc": {
+      "base_sha256": "30c9d1cca951d66f52d9f2f178ee22b7fd03e1a11af2d48d4bd4e91a3ff2a524",
+      "candidate_sha256": "abb10cfdc35d09b4cda29f2d109ee139da0c6939e3baf27800c07f77c4810ed4"
+    },
+    "console.inc": {
+      "base_sha256": "35bd79338c66796b27b6556461ce3dd20f9ed2b5ee4ff7bec6db2a277e8a0644",
+      "candidate_sha256": "1b8e6268345f9987c5988cc31c96895bd94fec7710519e7061d14a1272691ced"
+    },
+    "fcb.inc": {
+      "base_sha256": "0492017049a532210e299e8d71f7370b63b127fe2150f555fad6d719ea72beef",
+      "candidate_sha256": "62cecf2cae1485dec755e4aa79c48a653c10ff3e245e2506fe4b48f00bf050df"
+    },
+    "mount.inc": {
+      "base_sha256": "424f46b539c7cf612887e63b85d15780db0b390f4509b1498735a125a447442e",
+      "candidate_sha256": "c63ef3dae908a057b56602d9870b2d40231c97f5016fdc307bff9461875844ef"
+    },
+    "ebr.inc": {
+      "base_sha256": "86dfafd94ea404b2c203bdb02be7a3e20628e3e45e0dac87ed350234f01f00f8",
+      "candidate_sha256": "393b4847462d46fe6968ec8806df87ee8015f80bc13a22bc6aca6a6430e91c74"
+    },
+    "config.inc": {
+      "base_sha256": "121abb52897f550d2005d33286f3dd91dc0efb0dda2b89fd9909993e6d40ffbe",
+      "candidate_sha256": "8ae87452e68f0c5f15c054c9b8979590c9fd94870205fab63741bdc499561d63"
+    },
+    "shellexec.inc": {
+      "base_sha256": "957aec077da0803603a81cece18a5b0f140cb67c1a83084746b9b5b3fec2e5dc",
+      "candidate_sha256": "fbcbd4544d104f5f86e8d10cd6c06137d647c9193034c36bd046f7bde320a124"
+    },
+    "command.s": {
+      "base_sha256": "980533d6836c6eb09809ef9cdd79e635e49e28f142d58f825332c2a8d349c98c",
+      "candidate_sha256": "13d0c559c43cbc6a3083211bf2601bd1dcdc729b19438bc689d415d3f931ec7c"
+    },
+    "absolute.inc": {
+      "base_sha256": "3e17d4fa42da1e18642c446270ea0ec93c7d59df5759a1cf3cf3ae8e125a51e6",
+      "candidate_sha256": "fc67e60c0fa98601eb75156b0bc6c2ecd1f464b2385f5fd9b4bddf5e7c0edf38"
+    },
+    "blockcritical.inc": {
+      "base_sha256": "144b428fb38319c74155bc08ea2092158b6eb43a3f132c19c73369fd1c70dd1f",
+      "candidate_sha256": "525477030b4559ea37753c0048af40ed813ed69ba7babb7a60e7a5cbe736c23a"
+    },
+    "deviceparams.inc": {
+      "base_sha256": "67c7a960531bd3a8fb5e318acd5fa6678c281cbd71d7377f18122624eae0100e",
+      "candidate_sha256": "d798967f3e8a8baea0f8230ee5d2acfe88fe04cdb9098d0e9ecc8e1e45ee38c7"
+    }
+  },
+  "patch_sha256": "036c87431f3890a30ce21a8e90a0bb66558b8c6e29510d6c367d0bd1bdd122cb",
+  "kernel_sha256": "14f6d54f45b8198c9786692d71965ae65c7ce8960676876daf7dc4b4c3fecef6",
+  "command_sha256": "b93c9b9ab53a0812544a8deb466c2ebe67aa823f75600dafb684fea77281dae6",
+  "integrated_to_main": true,
+  "validation": "build/candidates/fcb-parse-v8/build/full-validation.json",
+  "previous_baseline": "research/baselines/pre-fcb-runtime-integration"
+}

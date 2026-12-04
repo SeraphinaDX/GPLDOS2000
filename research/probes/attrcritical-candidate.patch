@@ -1,0 +1,27 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -746,8 +746,23 @@
+     or al, dl
+     mov byte ptr [si+11], al
+     mov ax, word ptr [fs_entry_lba]
++attribute_metadata_retry:
+     call fs_write
+-    jc write_io_error
++    jnc attribute_metadata_done
++    push ax
++    call block_directory_write_critical
++    cmp al,1
++    je attribute_metadata_again
++    pop ax
++    mov word ptr [fs_cached_lba],0xffff
++    mov ax,83
++    call system_record_error
++    mov ax,2
++    jmp error_trace
++attribute_metadata_again:
++    pop ax
++    jmp attribute_metadata_retry
++attribute_metadata_done:
+     mov word ptr [fs_cached_lba], 0xffff
+     jmp success
+ 

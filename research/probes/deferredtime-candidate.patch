@@ -1,0 +1,112 @@
+--- src/fwrite.inc
++++ src/fwrite.inc
+@@ -759,42 +759,37 @@
+     jc error
+     jmp success
+ file_datetime:
+-    mov bx, word ptr ss:[bp+8]
++    mov bx,word ptr ss:[bp+8]
+     call handle_get
+     jc error
+-    cmp byte ptr [di+13], 0
++    cmp byte ptr [di+13],0
+     jne file_invalid_handle
+     call file_refresh
+     jc error
+-    push cs
+-    pop es
+-    mov ax, word ptr [di+16]
+-    mov bx, offset fs_sector
+-    mov word ptr [fs_cached_lba], 0xffff
+-    call fs_read
+-    jc write_read_error
+-    mov si, word ptr [di+18]
+-    add si, offset fs_sector
+-    cmp byte ptr ss:[bp+14], 0
++    cmp byte ptr ss:[bp+14],0
+     je file_datetime_get
+-    cmp byte ptr ss:[bp+14], 1
++    cmp byte ptr ss:[bp+14],1
+     jne file_invalid_function
+-    mov dx, word ptr ss:[bp+12]
+-    mov word ptr [si+22], dx
+-    mov dx, word ptr ss:[bp+10]
+-    mov word ptr [si+24], dx
+-    call fs_write
+-    jc write_io_error
+-    call sft_public_time
+-    # Explicit time replaces automatic stamping, not pending attributes.
++    call sft_public_address
++    mov bx,ax
++    mov ax,PUBLIC_SFT_SEGMENT
++    mov es,ax
++    mov ax,word ptr ss:[bp+12]
++    mov word ptr es:[bx+13],ax
++    mov ax,word ptr ss:[bp+10]
++    mov word ptr es:[bx+15],ax
+     and byte ptr [di+27],0xfe
++    or byte ptr [di+27],4
+     jmp success
+ file_datetime_get:
+-    call sft_public_time
+-    mov ax, word ptr [si+22]
+-    mov word ptr ss:[bp+12], ax
+-    mov ax, word ptr [si+24]
+-    mov word ptr ss:[bp+10], ax
++    call sft_public_address
++    mov bx,ax
++    mov ax,PUBLIC_SFT_SEGMENT
++    mov es,ax
++    mov ax,word ptr es:[bx+13]
++    mov word ptr ss:[bp+12],ax
++    mov ax,word ptr es:[bx+15]
++    mov word ptr ss:[bp+10],ax
+     jmp success
+ 
+ fc_old_cluster: .word 0
+--- src/fileclock.inc
++++ src/fileclock.inc
+@@ -43,6 +43,16 @@
+     call file_clock_stamp
+     jmp file_clock_time_ready
+ file_clock_explicit_time:
++    test byte ptr [di+27],4
++    jz file_clock_directory_time
++    call sft_public_address
++    mov bx,ax
++    mov ax,PUBLIC_SFT_SEGMENT
++    mov es,ax
++    mov cx,word ptr es:[bx+13]
++    mov dx,word ptr es:[bx+15]
++    jmp file_clock_time_ready
++file_clock_directory_time:
+     # Refresh supplied the directory record containing the explicit time.
+     mov si,word ptr [di+18]
+     add si,offset fs_sector
+@@ -84,6 +94,7 @@
+     pop ax
+     jmp file_clock_metadata_retry
+ file_clock_metadata_done:
++    and byte ptr [di+27],0xfb
+     call sft_public_time
+     cmp word ptr [di], 1
+     jne file_clock_keep_pending
+--- src/sft.inc
++++ src/sft.inc
+@@ -207,6 +207,8 @@
+ 
+ # SI=directory record, DI=private SFT; keep public packed timestamp current.
+ sft_public_time:
++    test byte ptr [di+27],4
++    jnz sft_public_time_pending
+     push eax
+     push bx
+     push es
+@@ -219,6 +221,7 @@
+     pop es
+     pop bx
+     pop eax
++sft_public_time_pending:
+     ret
+ 
+ # Real device headers. AUX/PRN requests explicitly report unsupported command;

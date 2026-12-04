@@ -1,0 +1,153 @@
+--- src/disk.inc
++++ src/disk.inc
+@@ -73,6 +73,7 @@
+     mov byte ptr ss:[bp+14], 0
+     jmp restore                     # this interface returns AL, not DOS CF errors
+ disk_dpb_invalid:
++    mov byte ptr [extended_locus],1
+     mov byte ptr ss:[bp+14], 0xff
+     jmp restore
+ 
+@@ -365,6 +366,8 @@
+     mov word ptr ss:[bp+8], ax
+     jmp restore
+ disk_allocation_invalid:
++    mov ax,15
++    call system_record_error
+     mov byte ptr ss:[bp+14], 0xff
+     jmp restore
+ 
+@@ -402,6 +405,8 @@
+     mov word ptr [disk_dpb_a+di+0x1e], bx
+     jmp restore
+ disk_free_invalid:
++    mov ax,15
++    call system_record_error
+     mov word ptr ss:[bp+14], 0xffff
+     jmp restore
+ 
+--- src/system.inc
++++ src/system.inc
+@@ -2,16 +2,19 @@
+ # Application-facing DOS compatibility version; native kernel remains GPLDOS 0.1.
+ # Reporting a version is not a claim that all services of that DOS are complete.
+ system_version:
++    mov byte ptr [extended_locus],1
+     mov word ptr ss:[bp+14], 0x1e03
+     mov word ptr ss:[bp+8], 0xff00
+     mov word ptr ss:[bp+12], 0
+-    jmp success
++    jmp restore
+ 
+ system_get_drive:
++    mov byte ptr [extended_locus],1
+     mov al, byte ptr [current_drive]
+     mov byte ptr ss:[bp+14], al
+-    jmp success
++    jmp restore
+ system_set_drive:
++    mov byte ptr [extended_locus],1
+     mov dl, byte ptr ss:[bp+10]
+     cmp dl, byte ptr [fs_drive_count]
+     jae system_drive_unchanged
+@@ -73,17 +76,19 @@
+     jmp restore
+ 
+ system_set_dta:
++    mov byte ptr [extended_locus],1
+     mov ax, word ptr ss:[bp+10]
+     mov word ptr [dta], ax
+     mov ax, word ptr ss:[bp+16]
+     mov word ptr [dta+2], ax
+-    jmp success
++    jmp restore
+ system_get_dta:
++    mov byte ptr [extended_locus],1
+     mov ax, word ptr [dta]
+     mov word ptr ss:[bp+8], ax
+     mov ax, word ptr [dta+2]
+     mov word ptr ss:[bp+18], ax
+-    jmp success
++    jmp restore
+ # Time set/get use the measured PC DOS conversion between ticks and hundredths.
+ system_time_set:
+     cmp byte ptr ss:[bp+13], 24
+@@ -141,6 +146,7 @@
+     ret
+ 
+ system_time_get:
++    mov byte ptr [extended_locus],1
+     call calendar_read_ticks
+     movzx eax, cx
+     shl eax, 16
+@@ -171,6 +177,7 @@
+     mov byte ptr ss:[bp+14], al
+     jmp restore
+ system_verify_get:
++    mov byte ptr [extended_locus],1
+     mov al, byte ptr [verify_flag]
+     mov byte ptr ss:[bp+14], al
+     jmp restore
+@@ -181,10 +188,11 @@
+ # Partial DOS 3.3 list of lists. Pointers to unsupported tables are FFFF:FFFF.
+ # The first-MCB field exposes the same arena used by AH=48h/49h/4Ah.
+ system_get_lists:
++    mov byte ptr [extended_locus],1
+     mov ax, cs
+     mov word ptr ss:[bp+18], ax
+     mov word ptr ss:[bp+8], offset sysvars
+-    jmp success
++    jmp restore
+ 
+     .space 22, 0
+     .word 0x1fff
+@@ -307,10 +315,15 @@
+     je system_error_media
+     cmp ax, 30
+     je system_error_media
++    cmp ax,9
++    je system_error_bad_memory
+     cmp ax, 8
+     jne system_error_recorded
+     mov word ptr [extended_class_action], 0x0104
+     mov byte ptr [extended_locus], 5
++    ret
++system_error_bad_memory:
++    mov byte ptr [extended_locus],5
+     ret
+ system_error_critical_fail:
+     mov word ptr [extended_class_action],0x0d04
+@@ -415,10 +428,11 @@
+ # Stable DOS 3.x InDOS pointer, with the preceding critical-error byte.
+ # Custom INT24 callbacks publish critical/idle state and restore it on return.
+ system_get_indos:
++    mov byte ptr [extended_locus],1
+     mov ax, cs
+     mov word ptr ss:[bp+18], ax
+     mov word ptr ss:[bp+8], offset system_indos
+-    jmp success
++    jmp restore
+ system_critical_error: .byte 0
+ system_indos: .byte 0
+ 
+--- src/calendar.inc
++++ src/calendar.inc
+@@ -71,6 +71,7 @@
+     ret
+ 
+ system_date_get:
++    mov byte ptr [extended_locus],1
+     call calendar_read_ticks
+     mov cx, word ptr [calendar_year]
+     mov dx, word ptr [calendar_month_day]
+--- src/kernel.s
++++ src/kernel.s
+@@ -438,7 +438,7 @@
+ get_psp:
+     mov ax, word ptr [current_psp]
+     mov word ptr ss:[bp+8], ax
+-    jmp success
++    jmp restore
+ exit_status:
+     mov ax, word ptr [last_status]
+     mov word ptr ss:[bp+14], ax

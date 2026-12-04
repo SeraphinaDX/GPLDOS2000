@@ -1,0 +1,221 @@
+--- a/src/bufferpool.inc
++++ b/src/bufferpool.inc
+@@ -113,6 +113,7 @@
+     mov dl,byte ptr [fs_drive]
+     mov byte ptr es:[bx],dl
+     mov byte ptr es:[bx+1],3
++    mov byte ptr es:[bx+2],0
+     mov word ptr es:[bx+4],ax
+     mov word ptr es:[bx+6],0
+     mov di,bx
+@@ -171,6 +172,13 @@
+ 
+ # Oldest valid dirty data entry on the selected logical volume, AX=LBA.
+ buffer_pool_first:
++    push bp
++    mov bp,2
++    jmp buffer_pool_first_mask
++buffer_pool_first_valid:
++    push bp
++    mov bp,1
++buffer_pool_first_mask:
+     push cx
+     push edx
+     push si
+@@ -184,11 +192,15 @@
+     mov di,0xffff
+     mov edx,0xffffffff
+ buffer_pool_first_next:
+-    test byte ptr es:[si+1],2
++    mov ax,bp
++    test byte ptr es:[si+1],al
+     jz buffer_pool_first_advance
++    cmp bp,1
++    je buffer_pool_first_age
+     mov al,byte ptr [fs_drive]
+     cmp al,byte ptr es:[si]
+     jne buffer_pool_first_advance
++buffer_pool_first_age:
+     cmp di,0xffff
+     je buffer_pool_first_choose
+     cmp dword ptr es:[si+8],edx
+@@ -208,6 +220,7 @@
+     pop si
+     pop edx
+     pop cx
++    pop bp
+     clc
+     ret
+ buffer_pool_first_none:
+@@ -216,6 +229,7 @@
+     pop si
+     pop edx
+     pop cx
++    pop bp
+     stc
+     ret
+ 
+@@ -287,3 +301,84 @@
+     pop es
+     popad
+     ret
++
++# Optional clean-root fill from ES:BX. This first metadata stage reuses a clean
++# victim, but does not yet evict dirty data during a metadata read.
++buffer_pool_save_clean_root:
++    pushad
++    push ds
++    push es
++    mov dx,es
++    mov si,bx
++    push ax
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    xor bx,bx
++buffer_pool_root_free:
++    test byte ptr es:[bx+1],1
++    jz buffer_pool_root_slot
++    add bx,528
++    loop buffer_pool_root_free
++    call buffer_pool_first_valid
++    jc buffer_pool_root_skip
++    test byte ptr es:[bx+1],2
++    jnz buffer_pool_root_skip
++buffer_pool_root_slot:
++    pop ax
++    mov byte ptr es:[bx+1],1
++    mov byte ptr es:[bx+2],1
++    mov word ptr es:[bx+4],ax
++    mov word ptr es:[bx+6],0
++    mov al,byte ptr [fs_drive]
++    mov byte ptr es:[bx],al
++    mov eax,dword ptr [buffer_pool_serial]
++    inc dword ptr [buffer_pool_serial]
++    mov dword ptr es:[bx+8],eax
++    mov di,bx
++    add di,16
++    mov ds,dx
++    mov cx,256
++    rep movsw
++    jmp buffer_pool_root_done
++buffer_pool_root_skip:
++    pop ax
++buffer_pool_root_done:
++    pop es
++    pop ds
++    popad
++    ret
++
++buffer_pool_invalidate_clean:
++    pushad
++    push es
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_invalidate_done
++    mov es,word ptr [buffer_pool_segment]
++    test byte ptr es:[bx+1],2
++    jnz buffer_pool_invalidate_done
++    mov byte ptr es:[bx+1],0
++buffer_pool_invalidate_done:
++    pop es
++    popad
++    ret
++
++buffer_pool_purge_clean:
++    pushad
++    push es
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_purge_done
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    xor bx,bx
++buffer_pool_purge_next:
++    test byte ptr es:[bx+1],2
++    jnz buffer_pool_purge_advance
++    mov byte ptr es:[bx+1],0
++buffer_pool_purge_advance:
++    add bx,528
++    loop buffer_pool_purge_next
++buffer_pool_purge_done:
++    pop es
++    popad
++    ret
+--- a/src/databuffer.inc
++++ b/src/databuffer.inc
+@@ -16,8 +16,18 @@
+     jz data_buffer_prepare_ready
+     add bx,528
+     loop data_buffer_prepare_room
+-    call buffer_pool_first
++    call buffer_pool_first_valid
+     jc data_buffer_prepare_no_owner
++    test byte ptr es:[bx+1],2
++    jnz data_buffer_prepare_dirty_victim
++    mov byte ptr es:[bx+1],0
++    jmp data_buffer_prepare_ready
++data_buffer_prepare_dirty_victim:
++    push ax
++    mov al,byte ptr [fs_drive]
++    cmp al,byte ptr es:[bx]
++    pop ax
++    jne data_buffer_prepare_no_owner
+     mov word ptr [data_buffer_lba],ax
+     mov al,byte ptr [fs_drive]
+     mov byte ptr [data_buffer_drive],al
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -57,6 +57,7 @@
+     jc fs_reset_data_done
+     call data_buffer_flush
+ fs_reset_data_done:
++    call buffer_pool_purge_clean
+     # Disk reset preserves caller carry and retains hardware extended state.
+     mov byte ptr [fs_loaded_drive],0xff
+     mov word ptr [fs_cached_lba],0xffff
+@@ -209,6 +210,7 @@
+     out dx, al
+     test cl, 0x80
+     jz fs_media_restore
++    call buffer_pool_purge_clean
+     mov byte ptr [fs_loaded_drive], 0xff
+     mov word ptr [fs_cached_lba], 0xffff
+     xor bh, bh
+@@ -489,14 +491,28 @@
+     pop bx
+     jne data_buffer_read
+     cmp byte ptr [data_buffer_dirty],0
+-    je fs_read_uncached
++    je fs_read_optional_root
+     cmp ax,word ptr [data_buffer_lba]
+-    jne fs_read_uncached
++    jne fs_read_optional_root
+     push ax
+     mov al,byte ptr [fs_drive]
+     cmp al,byte ptr [data_buffer_drive]
+     pop ax
+     je data_buffer_read
++fs_read_optional_root:
++    call fs_read_uncached
++    jc fs_read_optional_return
++    cmp word ptr [buffer_pool_segment],0
++    je fs_read_optional_ok
++    cmp ax,word ptr [fs_root_start]
++    jb fs_read_optional_ok
++    cmp ax,word ptr [fs_data_start]
++    jae fs_read_optional_ok
++    call buffer_pool_save_clean_root
++fs_read_optional_ok:
++    clc
++fs_read_optional_return:
++    ret
+ fs_read_uncached:
+     cmp byte ptr [fs_drive], 2
+     jae fs_edd_read
+@@ -808,6 +824,7 @@
+     mov dx, 0x4200
+     jmp fs_edd_io
+ fs_write:
++    call buffer_pool_invalidate_clean
+     call fs_write_raw
+     jc fs_verify_return
+     cmp byte ptr [verify_flag], 0

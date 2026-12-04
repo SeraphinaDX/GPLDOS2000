@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "image_sha256": "e0505f4827d6f88d8c0c1c547b1b2e7767232d472242a82dfe418fb582090cbf",
+  "independent_builds": [
+    "build/setup-diagnostic/setup01.img",
+    "build/setup-diagnostic-fcb-replay/setup01.img"
+  ]
+}

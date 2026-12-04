@@ -1,0 +1,22 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -889,6 +889,19 @@
+     mov bx, word ptr ss:[bp+8]
+     call handle_get
+     jc error
++    cmp byte ptr [di+27],0
++    jne commit_refresh_retry
++    cmp byte ptr [di+13],0
++    jne commit_clean_done
++    mov al,byte ptr [di+14]
++    call fs_select_drive
++    jc error
++    cmp byte ptr [di+26],0
++    je commit_clean_done
++    mov ax,34
++    jmp error
++commit_clean_done:
++    jmp success
+ commit_refresh_retry:
+     mov byte ptr [fs_io_status],0
+     push dword ptr [di+4]

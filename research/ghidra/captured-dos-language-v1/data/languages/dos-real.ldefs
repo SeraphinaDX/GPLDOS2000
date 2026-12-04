@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language_definitions>
+ <language processor="x86" endian="little" size="16" variant="CapturedDOS" version="4.9" slafile="dos-real.sla" processorspec="x86-16-real.pspec" id="x86:LE:16:CapturedDOS">
+  <description>Captured real-mode x86 with explicit CS register context</description>
+  <compiler name="default" spec="x86-16.cspec" id="default"/>
+ </language>
+</language_definitions>

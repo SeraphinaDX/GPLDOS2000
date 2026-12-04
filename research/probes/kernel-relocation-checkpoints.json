@@ -1,0 +1,9 @@
+[
+  {"name":"startup","physical":637209,"prefix_hex":"fafc52561e578cc3"},
+  {"name":"bios-copy","physical":586200,"prefix_hex":"f3a5"},
+  {"name":"kernel-copy-before","physical":586225,"prefix_hex":"f3a4"},
+  {"name":"kernel-copy-after","physical":586227,"prefix_hex":"5b"},
+  {"name":"fixup-entry","physical":638041,"prefix_hex":"1e2e8e1e673d"},
+  {"name":"fixup-exit","physical":638141,"prefix_hex":"cb"},
+  {"name":"resident-dispatch","physical":16478,"prefix_hex":"fa80fc6c"}
+]

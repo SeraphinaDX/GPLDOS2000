@@ -1,0 +1,92 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -710,9 +710,15 @@
+     mov word ptr [file_alloc_hint], si
+     cmp byte ptr [file_alloc_cache_zero],0
+     je fa_zero_direct
++    # Reserve/update FAT before requesting the new partial data sector. Clear
++    # the eligibility flag while eviction may enter critical Abort cleanup.
++    mov byte ptr [file_alloc_cache_zero],0
++    mov si,word ptr [fa_cluster]
++    call fq_prepare_entry
++    jc fa_return
++    call fa_mark_fat
+     mov ax,word ptr [fa_cluster]
+     call fs_cluster_lba
+-    mov byte ptr [file_alloc_cache_zero],0
+     call data_buffer_prepare
+     jc fa_return
+     mov byte ptr [file_alloc_cache_zero],1
+@@ -733,21 +739,15 @@
+     je fa_zero
+     call data_buffer_store
+     jc fa_return
+-    jmp fa_mark_allocated
++    jmp fa_allocated_return
+ fa_zero:
+     call fs_write
+     jc fa_write_error
+     inc ax
+     loop fa_zero
+ fa_mark_allocated:
+-    mov si, word ptr [fa_cluster]
+-    mov ax, 0xfff
+-    cmp byte ptr [fs_fat_bits], 16
+-    jne fa_eof
+-    mov ax, 0xffff
+-fa_eof:
+-    call fs_fat_set
+-    mov byte ptr [file_fat_dirty], 1
++    call fa_mark_fat
++fa_allocated_return:
+     mov ax, word ptr [fa_cluster]
+     clc
+     jmp fa_return
+@@ -760,6 +760,17 @@
+     pop dx
+     pop cx
+     pop bx
++    ret
++
++fa_mark_fat:
++    mov si, word ptr [fa_cluster]
++    mov ax, 0xfff
++    cmp byte ptr [fs_fat_bits], 16
++    jne fa_eof
++    mov ax, 0xffff
++fa_eof:
++    call fs_fat_set
++    mov byte ptr [file_fat_dirty], 1
+     ret
+ 
+ file_flush_fat:
+--- a/src/fatqueue.inc
++++ b/src/fatqueue.inc
+@@ -187,3 +187,27 @@
+ fq_failed: .byte 0
+ fq_critical: .byte 0
+ data_flush_failed: .byte 0
++
++# SI=cluster. Prepare cache room for its FAT word before mutation. This path
++# propagates eviction failure through allocation's existing error return.
++fq_prepare_entry:
++    cmp word ptr [buffer_pool_segment],0
++    je fq_prepare_ok
++    push cx
++    push dx
++    call buffer_pool_fat_position
++fq_prepare_next:
++    call data_buffer_prepare
++    jc fq_prepare_failed
++    inc ax
++    loop fq_prepare_next
++    pop dx
++    pop cx
++fq_prepare_ok:
++    clc
++    ret
++fq_prepare_failed:
++    pop dx
++    pop cx
++    stc
++    ret

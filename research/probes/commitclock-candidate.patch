@@ -1,0 +1,17 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -894,8 +894,13 @@
+     pop word ptr [di+2]
+     pop dword ptr [di+4]
+     jc error
++    mov al,byte ptr [di+27]
++    push ax
+     call file_clock_close
+-    jc error
++    pop dx
++    jc error
++    and dl,3
++    or byte ptr [di+27],dl
+     jmp success
+ file_datetime:
+     mov bx,word ptr ss:[bp+8]

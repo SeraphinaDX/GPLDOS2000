@@ -1,0 +1,7 @@
+boot.bin kernel.bin setup/setup01.img
+COMMAND.COM command.com
+SETUP.EXE setup.exe
+FIND.EXE find.exe
+FC.EXE fc.exe
+README.TXT ../tools/setup.txt
+LICENSE.TXT ../COPYING

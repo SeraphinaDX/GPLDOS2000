@@ -1,0 +1,20 @@
+--- src/fwrite.inc
++++ src/fwrite.inc
+@@ -406,6 +406,17 @@
+ fw_failed:
+     mov word ptr [fw_error], ax
+ fw_finish:
++    # An unaccepted first data request has nothing to publish. Preserve the
++    # chosen critical failure rather than provoking a second metadata error.
++    cmp word ptr [fw_error],83
++    jne fw_finish_commit
++    cmp word ptr [fw_done],0
++    jne fw_finish_commit
++    cmp byte ptr [file_fat_dirty],0
++    jne fw_finish_commit
++    mov ax,83
++    jmp error
++fw_finish_commit:
+     mov di, word ptr [fw_file]
+     movzx eax, word ptr [fw_done]
+     add dword ptr [di+8], eax

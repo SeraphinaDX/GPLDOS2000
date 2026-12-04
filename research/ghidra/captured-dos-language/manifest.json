@@ -1,0 +1,127 @@
+{
+  "status": "Compiled; six selected captured-CS and CALL memory/stack effect checks passed; architecture-wide correctness unproven",
+  "base": "/opt/ghidra/Ghidra/Processors/x86/data/languages",
+  "change": "Remove the real-mode currentCS constructor bank inference; use explicitly provided CS register context",
+  "upstream_original": "currentCS: CS is protectedMode=0 & CS { tmp:4 = (inst_next >> 4) & 0xf000; CS = tmp:2; export CS; }",
+  "replacement": "currentCS: CS is protectedMode=0 & CS { export CS; }",
+  "upstream_files": {
+    "rdrand.sinc": "7f5a8237992287fe757b4a7e5394dea50b4c000579171a2e9fcc98e49b9fe441",
+    "adx.sinc": "0eed99ef539a602beea5eafddb4892c0c3a8588e9d7306bba536dacd3c88d448",
+    "sha.sinc": "8b6b67c3d6c55b6ed35596cf70b9e09f455476b49a68f79f0f23e1fb5d5ab139",
+    "gfni.sinc": "89dd1245ccc51bdf8bbda4e701c767f9397bad6d60321bdaa2aa8af8f513588c",
+    "avx.sinc": "e550db98d770efa8c32acbb642f796eb177979d99f34e63dd56815ac6e66034e",
+    "cet.sinc": "a9715b5a0a8d278dc7a48f0a020c2a309d60c505a76936a701663e422927a339",
+    "lzcnt.sinc": "7ada365d803e610988a9f9ff2bdf54ae2dab8a3f454173353b774f44bbc3d3ab",
+    "pclmulqdq.sinc": "08b2a1065005f42873165851a67ac8788d164d4be9f6117ae7a816b80a09cb2d",
+    "clwb.sinc": "9000fedf783efc006025fd5355061dbeaeb4d025d589512c216e9e04757befb9",
+    "macros.sinc": "4107a81f9aadd9566c95fff301b68ef3054ee59b44ead8daa83e8808d122d146",
+    "avx2_manual.sinc": "b3cedf86dd413bd5828e8cc2160261220eec88606bea65e445a918e4793e9f3c",
+    "bmi1.sinc": "5709517a8eb8f40d98bd554a2e01aa7631153dc91df25e3747b7be9e96b8f3cf",
+    "rao.sinc": "e2773686e667ffa77e4ef47561b2bc88b921412b13333a2535a3f9c1dfbb35fb",
+    "lockable.sinc": "de3639160b248e993c53986ac59b4f8d8ea8d449373c9771c76a19a0914b7d10",
+    "smx.sinc": "1854dba219a63d40ad3420d778315cb6d7a995f47a18baff6c07008173784603",
+    "avx512.sinc": "445b81fb0130b98a7be14c00f89dfe48494fa9acd57307860299e7b2d9c30d71",
+    "avx2.sinc": "ac3a1d23b636428f41cc80b568340beb39350630702286ab594a671a1ca14638",
+    "mpx.sinc": "e1cac27dc26ea99f9b2ae4428fb1e2b8c072fec6cbd78842fa9cd60daa73d9ed",
+    "avx_manual.sinc": "31665eac0e7ab86b2c3ba9512743ccbfefc85fa8b917099c94261f4e610014f2",
+    "bmi2.sinc": "e1af5bb84f0a65cf9af89257c91f502c3f22a84950e3da0baf71026f2b157a69",
+    "x86.slaspec": "b7a08d09ea809d3b832cc718f28146eb4858cf899f903177068118dc78fd51e4",
+    "avx512_manual.sinc": "84e53563a9cc94913d2520fe5989eba97825693a9fbaf78c1978cbe9fda95959",
+    "ia.sinc": "32a723931726561212b1f51c05d0d4324e880c4a49958e16bdc80e5066e98115"
+  },
+  "scope": "Analysis-only local language; no changes to global Ghidra installation or supplied DOS artifacts",
+  "compiled_sla_sha256": "9faf838b8924d914bafdcf7952560b117305dba2c1db418b14ffd7397b3b2049",
+  "temporary_extension_link": "/tmp/gpldos-ghidra-home/.config/ghidra/ghidra_12.2_DEV/Extensions/CapturedDOSLanguage2",
+  "compiler_command": "JAVA_TOOL_OPTIONS=-Duser.home=/tmp/gpldos-ghidra-home /opt/ghidra/support/sleigh research/ghidra/captured-dos-language/data/languages/dos-real.slaspec",
+  "compiler_returncode": 0,
+  "compiler_warnings": [
+    "374 NOP constructors",
+    "663 unnecessary extensions/truncations converted to copies",
+    "14 operations wrote unread temporaries",
+    "Unreferenced tables pcRelSimm32 and pcRelSimm32_32"
+  ],
+  "previous_version": "research/ghidra/captured-dos-language-v1",
+  "language_id": "x86:LE:16:CapturedDOS2",
+  "call_constructor_replacements": {
+    "22": 5,
+    "42": 5
+  },
+  "additional_change": "16-bit CALL return words are offsets relative to explicit CS; direct-far return calculated before target segment build",
+  "compile_log": {
+    "path": "build/captured-dos-language-v2-compile.log",
+    "sha256": "6c5d5e6943e4e7032ef59604a4b57f40526bc2e4d5bf1e49ecd6076ea649e2a9"
+  },
+  "semantic_smoke": {
+    "path": "build/pcdos-format-whole-v6/semantic-smoke-v2/summary.txt",
+    "sha256": "a502c76336af9b5346a537f8fda4b5bdf6f83deca8c3d9a6f2d73e65def149df",
+    "effects_sha256": "94a64a1577e365e405d64b6e55a6071168e09af7454853d077ee04dff8b57417",
+    "passed": 6,
+    "total": 6,
+    "limitations": "Selected memory/stack effects only; not FLAGS, interrupts or full architecture equivalence"
+  },
+  "current_sources": {
+    "data/languages/dos-real.slaspec": "b7a08d09ea809d3b832cc718f28146eb4858cf899f903177068118dc78fd51e4",
+    "data/languages/rao.sinc": "e2773686e667ffa77e4ef47561b2bc88b921412b13333a2535a3f9c1dfbb35fb",
+    "data/languages/rdrand.sinc": "7f5a8237992287fe757b4a7e5394dea50b4c000579171a2e9fcc98e49b9fe441",
+    "data/languages/cet.sinc": "a9715b5a0a8d278dc7a48f0a020c2a309d60c505a76936a701663e422927a339",
+    "data/languages/smx.sinc": "1854dba219a63d40ad3420d778315cb6d7a995f47a18baff6c07008173784603",
+    "data/languages/sha.sinc": "8b6b67c3d6c55b6ed35596cf70b9e09f455476b49a68f79f0f23e1fb5d5ab139",
+    "data/languages/bmi2.sinc": "e1af5bb84f0a65cf9af89257c91f502c3f22a84950e3da0baf71026f2b157a69",
+    "data/languages/bmi1.sinc": "5709517a8eb8f40d98bd554a2e01aa7631153dc91df25e3747b7be9e96b8f3cf",
+    "data/languages/lzcnt.sinc": "7ada365d803e610988a9f9ff2bdf54ae2dab8a3f454173353b774f44bbc3d3ab",
+    "data/languages/mpx.sinc": "e1cac27dc26ea99f9b2ae4428fb1e2b8c072fec6cbd78842fa9cd60daa73d9ed",
+    "data/languages/pclmulqdq.sinc": "08b2a1065005f42873165851a67ac8788d164d4be9f6117ae7a816b80a09cb2d",
+    "data/languages/clwb.sinc": "9000fedf783efc006025fd5355061dbeaeb4d025d589512c216e9e04757befb9",
+    "data/languages/adx.sinc": "0eed99ef539a602beea5eafddb4892c0c3a8588e9d7306bba536dacd3c88d448",
+    "data/languages/gfni.sinc": "89dd1245ccc51bdf8bbda4e701c767f9397bad6d60321bdaa2aa8af8f513588c",
+    "data/languages/avx512_manual.sinc": "84e53563a9cc94913d2520fe5989eba97825693a9fbaf78c1978cbe9fda95959",
+    "data/languages/avx512.sinc": "445b81fb0130b98a7be14c00f89dfe48494fa9acd57307860299e7b2d9c30d71",
+    "data/languages/avx2_manual.sinc": "b3cedf86dd413bd5828e8cc2160261220eec88606bea65e445a918e4793e9f3c",
+    "data/languages/avx2.sinc": "ac3a1d23b636428f41cc80b568340beb39350630702286ab594a671a1ca14638",
+    "data/languages/avx_manual.sinc": "31665eac0e7ab86b2c3ba9512743ccbfefc85fa8b917099c94261f4e610014f2",
+    "data/languages/avx.sinc": "e550db98d770efa8c32acbb642f796eb177979d99f34e63dd56815ac6e66034e",
+    "data/languages/lockable.sinc": "de3639160b248e993c53986ac59b4f8d8ea8d449373c9771c76a19a0914b7d10",
+    "data/languages/ia.sinc": "7044012b4fda22b15143c655322e221af535dc8a13ccd19c2eb6450b7f503b3d",
+    "data/languages/macros.sinc": "4107a81f9aadd9566c95fff301b68ef3054ee59b44ead8daa83e8808d122d146",
+    "data/languages/x86-16-real.pspec": "68cf2d52405e23103695c118519dd09c89b2963d3811530fbbf6a297ec14cb81",
+    "data/languages/x86-16.cspec": "85f7c1fd851a51518885d94f34fbc677e7cc289dc2a86d2244f5b9114dcedede",
+    "data/languages/dos-real.ldefs": "809c2ec9ed19e8ad83aea8df8eb9335039254c69176af2922438351ad043f43c",
+    "data/languages/dos-real.sla": "9faf838b8924d914bafdcf7952560b117305dba2c1db418b14ffd7397b3b2049",
+    "data/languages/dos-real.sla.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "data/languages/x86-16-dos-interrupt.cspec": "81ff51c46c8c557ab290d6e90d509949e9deead0231d817e8e92ef3531fccd69",
+    "dos-real.ldefs": "7381d64a446f9900287b146499ea14ca93a513e1b4fb7a980d69a6b6e19f8cc4"
+  },
+  "additional_compiler": {
+    "id": "dos-interrupt",
+    "prototype": "__dos_interrupt",
+    "proof": "build/pcdos-swi-stack-matrix-v1/manifest.json",
+    "proof_sha256": "64b7ceee3cecdfedf0342b5fab022122f718d1d9e6568efd9678b1b1bd6d735b",
+    "scope": "Returning-interrupt caller stack invariant only; original default compiler and SLA retained"
+  },
+  "register_state_compiler": {
+    "id": "dos-register-state",
+    "sha256": "1faf8a1a099dbbd203b469809866a545447283afa4915614b31ff5c40605bf7d",
+    "prototype": "__dos_register_state",
+    "output_storage": "DF:1,ZF:1,CF:1,SI:2,DX:2,AX:2,CX:2,DI:2",
+    "preserved": [
+      "BX",
+      "BP",
+      "DS",
+      "ES",
+      "SP",
+      "SS",
+      "CS"
+    ],
+    "native_proof": "build/pcdos-comparator-return-v1/manifest.json",
+    "mechanism_proofs": [
+      "build/pcdos-register-indirect-v4/manifest.json",
+      "build/pcdos-register-indirect-v5/manifest.json"
+    ],
+    "scope": "Comparator-specific selected state; not a general DOS calling convention"
+  },
+  "df_untracked_profile": {
+    "language": "x86:LE:16:CapturedDOSFlags",
+    "sha256": "2e3a11f2117a456f09d56f6c8d562563792171d82dfcda1b2897e2c9ae847066",
+    "proof": "build/pcdos-register-contract-proof-v2.json"
+  }
+}

@@ -1,0 +1,132 @@
+--- src/fs.inc
++++ src/fs.inc
+@@ -23,8 +23,9 @@
+     je fs_select_ready
+     push es
+     pusha
+-    mov byte ptr [fs_drive], al
+-    mov byte ptr [file_fat_dirty], 0
++    mov byte ptr [fs_drive],al
++    mov byte ptr [fs_reload_active],1
++    mov byte ptr [file_fat_dirty],0
+     call fs_floppy_geometry
+     mov byte ptr [fs_loaded_drive], 0xff
+     mov word ptr [fs_cached_lba], 0xffff
+@@ -70,19 +71,28 @@
+     mov di, word ptr [fs_fat_sectors]
+ fs_init_next:
+     call fs_read
++    jnc fs_init_sector_ready
++    # Read the corresponding sector of the mirror before escalating.
++    push ax
++    add ax,word ptr [fs_fat_sectors]
++    call fs_read
++    pop ax
+     jc fs_select_io
++fs_init_sector_ready:
+     inc ax
+     add bx, 512
+     dec di
+     jnz fs_init_next
+     mov al, byte ptr [fs_drive]
+-    mov byte ptr [fs_loaded_drive], al
++    mov byte ptr [fs_loaded_drive],al
++    mov byte ptr [fs_reload_active],0
+     popa
+     pop es
+ fs_select_ready:
+     clc
+     ret
+ fs_select_io:
++    mov byte ptr [fs_reload_active],0
+     popa
+     pop es
+     mov ax, 30
+@@ -397,7 +407,10 @@
+     mov byte ptr [fs_chs_command], 2
+ fs_chs_io:
+     pusha
+-    mov si, ax
++    mov si,ax
++    mov word ptr [fs_io_lba],ax
++    mov al,byte ptr [fs_reload_active]
++    mov byte ptr [fs_io_reload],al
+     mov bp, 3
+ fs_read_retry:
+     mov ax, si
+@@ -736,7 +749,10 @@
+     mov dx, 0x4300
+ fs_edd_io:
+     pushad
+-    mov word ptr [fs_dap+4], bx
++    mov word ptr [fs_io_lba],ax
++    mov cl,byte ptr [fs_reload_active]
++    mov byte ptr [fs_io_reload],cl
++    mov word ptr [fs_dap+4],bx
+     mov word ptr [fs_dap+6], es
+     movzx eax, ax
+     add eax, dword ptr [fs_volume_base]
+@@ -773,6 +789,9 @@
+     .word 1, 0, 0
+     .quad 0
+ fs_io_status: .byte 0
++fs_io_lba: .word 0
++fs_io_reload: .byte 0
++fs_reload_active: .byte 0
+ 
+ fs_validate_bpb:
+     cmp word ptr [fs_sector+11], 512
+--- src/readrun.inc
++++ src/readrun.inc
+@@ -119,6 +119,8 @@
+ # AX=LBA, CX=sector count, ES:BX=destination; preserve all general registers.
+ read_run_bios:
+     pushad
++    mov word ptr [fs_io_lba],ax
++    mov byte ptr [fs_io_reload],0
+     mov si,ax
+     mov di,cx
+     cmp byte ptr [fs_drive],2
+--- src/blockcritical.inc
++++ src/blockcritical.inc
+@@ -7,17 +7,30 @@
+     mov ah,0x3f
+     jmp block_data_critical
+ block_directory_read_critical:
+-    cmp ax,word ptr [fs_data_start]
+-    mov ah,0x1c
+-    jb block_data_critical
+-    mov ah,0x1e
++    mov ah,0x18
++    jmp block_metadata_area
++block_directory_write_critical:
++    mov ah,0x19
++block_metadata_area:
++    push bx
++    cmp byte ptr [fs_io_reload],0
++    jne block_metadata_fat
++    mov bx,word ptr [fs_io_lba]
++    cmp bx,1
++    jb block_metadata_ready
++    or ah,2
++    cmp bx,word ptr [fs_root_start]
++    jb block_metadata_ready
++    add ah,2
++    cmp bx,word ptr [fs_data_start]
++    jb block_metadata_ready
++    add ah,2
++    jmp block_metadata_ready
++block_metadata_fat:
++    or ah,2
++block_metadata_ready:
++    pop bx
+     jmp block_data_critical
+-block_directory_write_critical:
+-    # AX is the directory-entry sector: fixed root or a data-area directory.
+-    cmp ax,word ptr [fs_data_start]
+-    mov ah,0x1d
+-    jb block_data_critical
+-    mov ah,0x1f
+ block_data_critical:
+     push bx
+     mov al,12

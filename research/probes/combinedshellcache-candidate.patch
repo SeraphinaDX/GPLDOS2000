@@ -1,0 +1,3436 @@
+--- /dev/null
++++ b/src/absolute.inc
+@@ -0,0 +1,349 @@
++# SPDX-License-Identifier: GPL-3.0-only
++# Original absolute-sector ABI candidate. No IBM code is included.
++absolute_read:
++    push ax
++    mov byte ptr cs:[absolute_write_mode],0
++    jmp absolute_entry
++absolute_write:
++    push ax
++    mov byte ptr cs:[absolute_write_mode],1
++absolute_entry:
++    push ds
++    push es
++    pusha
++    mov bp,sp
++    push cs
++    pop ds
++    cld
++    mov ax,word ptr ss:[bp+26]
++    and ax,0xfffe
++    mov word ptr [absolute_flags],ax
++    inc byte ptr [system_indos]
++    sti
++    mov byte ptr [absolute_drive],0
++    mov ax,word ptr ss:[bp+14]
++    cmp al,byte ptr [fs_drive_count]
++    jae absolute_invalid_drive
++    mov byte ptr [absolute_drive],al
++    call fs_select_drive
++    jc absolute_bad_sector
++    # PUSH DS, PUSH ES, PUSHA puts caller DS at18, ES at16.
++    mov ax,word ptr ss:[bp+18]
++    mov es,ax
++    mov bx,word ptr ss:[bp+8]
++    mov ax,word ptr ss:[bp+10]
++    mov word ptr [absolute_lba],ax
++    mov cx,word ptr ss:[bp+12]
++    mov word ptr [absolute_buffer],bx
++    mov word ptr [absolute_buffer+2],es
++    cmp cx,0xffff
++    jne absolute_count
++    cmp bx,0xfff6
++    ja absolute_bad_sector
++    cmp word ptr es:[bx+2],0
++    jne absolute_bad_sector
++    mov ax,word ptr es:[bx]
++    mov word ptr [absolute_lba],ax
++    mov cx,word ptr es:[bx+4]
++    mov ax,word ptr es:[bx+6]
++    mov word ptr [absolute_buffer],ax
++    mov ax,word ptr es:[bx+8]
++    mov word ptr [absolute_buffer+2],ax
++absolute_count:
++    mov word ptr [absolute_left],cx
++    mov byte ptr [absolute_wrap_buffer],0
++    cmp byte ptr [fs_drive],2
++    jae absolute_normalize
++    cmp byte ptr [absolute_write_mode],0
++    je absolute_keep_offset
++    cmp byte ptr [verify_flag],0
++    jne absolute_normalize
++absolute_keep_offset:
++    # The measured DOS floppy BIOS wrapper bounces crossing sectors with
++    # 16-bit caller-offset copies. Keep that offset/window for the raw path.
++    mov byte ptr [absolute_wrap_buffer],1
++    jmp absolute_next
++absolute_normalize:
++    # Normalize the far buffer so each staged sector can cross its original
++    # offset boundary without REP MOVSW wrapping to the old segment base.
++    mov ax,word ptr [absolute_buffer]
++    mov dx,ax
++    shr dx,4
++    add word ptr [absolute_buffer+2],dx
++    jc absolute_bad_sector
++    and ax,15
++    mov word ptr [absolute_buffer],ax
++absolute_next:
++    mov word ptr [absolute_transfer_count],1
++    cmp word ptr [absolute_left],0
++    je absolute_success
++    mov ax,word ptr [absolute_lba]
++    cmp ax,word ptr [fs_total_sectors]
++    jae absolute_bad_sector
++    les di,dword ptr [absolute_buffer]
++    cmp byte ptr [fs_drive],2
++    jae absolute_staged_sector
++    # BIOS floppy requests can cover a contiguous track/DMA-safe run directly.
++    # Keep verified writes on the existing single-sector verification path.
++    cmp byte ptr [absolute_write_mode],0
++    je absolute_batch_size
++    cmp byte ptr [verify_flag],0
++    jne absolute_staged_sector
++absolute_batch_size:
++    mov ax,word ptr [absolute_buffer+2]
++    shl ax,4
++    add ax,word ptr [absolute_buffer]
++    neg ax
++    jz absolute_batch_aligned
++    shr ax,9
++    test ax,ax
++    jz absolute_staged_sector
++    jmp absolute_batch_track
++absolute_batch_aligned:
++    mov ax,128
++absolute_batch_track:
++    mov cx,ax
++    mov ax,word ptr [absolute_lba]
++    xor dx,dx
++    mov bx,18
++    div bx
++    sub bx,dx
++    cmp cx,bx
++    jbe absolute_batch_left
++    mov cx,bx
++absolute_batch_left:
++    cmp cx,word ptr [absolute_left]
++    jbe absolute_batch_volume
++    mov cx,word ptr [absolute_left]
++absolute_batch_volume:
++    mov ax,word ptr [fs_total_sectors]
++    sub ax,word ptr [absolute_lba]
++    cmp cx,ax
++    jbe absolute_batch_ready
++    mov cx,ax
++absolute_batch_ready:
++    mov word ptr [absolute_transfer_count],cx
++    les bx,dword ptr [absolute_buffer]
++    mov ax,word ptr [absolute_lba]
++    mov byte ptr [absolute_io_policy],1
++    cmp byte ptr [absolute_write_mode],0
++    jne absolute_batch_write
++    call absolute_read_physical
++    jmp absolute_batch_return
++absolute_batch_write:
++    call absolute_invalidate
++    call fs_write
++absolute_batch_return:
++    mov byte ptr [absolute_io_policy],0
++    jc absolute_io_failed
++    jmp absolute_advance
++absolute_staged_sector:
++    cmp byte ptr [absolute_wrap_buffer],1
++    je absolute_staged_address_ready
++    cmp di,0xfe00
++    ja absolute_bad_sector
++absolute_staged_address_ready:
++    mov ax,word ptr [absolute_lba]
++    cmp byte ptr [absolute_write_mode],0
++    jne absolute_write_sector
++    push cs
++    pop es
++    mov bx,offset fs_sector
++    mov byte ptr [absolute_io_policy],1
++    call absolute_read_physical
++    mov byte ptr [absolute_io_policy],0
++    jc absolute_io_failed
++    les di,dword ptr [absolute_buffer]
++    mov si,offset fs_sector
++    mov cx,512
++    rep movsb
++    jmp absolute_advance
++absolute_write_sector:
++    call absolute_invalidate
++    push ds
++    lds si,dword ptr [absolute_buffer]
++    push cs
++    pop es
++    mov di,offset fs_sector
++    mov cx,512
++    rep movsb
++    pop ds
++    mov ax,word ptr [absolute_lba]
++    mov bx,offset fs_sector
++    mov byte ptr [absolute_io_policy],1
++    call fs_write
++    mov byte ptr [absolute_io_policy],0
++    jc absolute_write_failed
++absolute_advance:
++    mov ax,word ptr [absolute_transfer_count]
++    mov dx,ax
++    shl ax,9
++    add word ptr [absolute_buffer],ax
++    jnc absolute_advance_lba
++    cmp byte ptr [absolute_wrap_buffer],1
++    je absolute_advance_lba
++    add word ptr [absolute_buffer+2],0x1000
++absolute_advance_lba:
++    add word ptr [absolute_lba],dx
++    sub word ptr [absolute_left],dx
++    jmp absolute_next
++absolute_success:
++    xor ax,ax
++    jmp absolute_return
++absolute_invalid_drive:
++    xor ax,ax
++    jmp absolute_error
++absolute_write_failed:
++absolute_io_failed:
++    mov ax,0x0300
++    cmp byte ptr [fs_io_status],3
++    je absolute_error
++    mov ax,0x1004
++    cmp byte ptr [fs_io_status],0x10
++    je absolute_error
++    mov ax,0x020c
++    cmp byte ptr [fs_io_status],0x20
++    je absolute_error
++    mov ax,0x8002
++    cmp byte ptr [fs_io_status],0x80
++    je absolute_error
++absolute_bad_sector:
++    mov ax,0x0408
++absolute_error:
++    or word ptr [absolute_flags],1
++absolute_return:
++    mov word ptr ss:[bp+14],ax
++    mov word ptr ss:[bp+20],ax
++    mov byte ptr [fs_loaded_drive],0xff
++    mov word ptr [fs_cached_lba],0xffff
++    # The measured common exit decrements InDOS before returning. Preserve
++    # its arithmetic flags while retaining the separate I/O carry result.
++    dec byte ptr [system_indos]
++    pushf
++    pop dx
++    and dx,0x08d4
++    and word ptr [absolute_flags],0xf72b
++    or word ptr [absolute_flags],dx
++    popa
++    pop es
++    pop ds
++    pop ax
++    push word ptr cs:[absolute_flags]
++    popf
++    # RETF consumes IP:CS while leaving the original interrupt flags word.
++    retf
++absolute_flags: .word 0
++absolute_io_policy: .byte 0
++absolute_write_mode: .byte 0
++absolute_drive: .byte 0
++absolute_lba: .word 0
++absolute_transfer_count: .word 1
++absolute_wrap_buffer: .byte 0
++absolute_left: .word 0
++absolute_buffer: .long 0
++
++# Invalidate only the current raw interval on its selected logical volume.
++# Deliberately discard overlapping dirty data rather than writing stale bytes.
++absolute_invalidate:
++    pushf
++    pusha
++    push es
++    mov ax,word ptr [absolute_lba]
++    mov cx,word ptr [absolute_transfer_count]
++absolute_invalidate_next:
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je absolute_invalidate_legacy
++    mov es,word ptr [buffer_pool_segment]
++    mov byte ptr es:[bx+1],0
++absolute_invalidate_legacy:
++    cmp word ptr [buffer_pool_segment],0
++    jne absolute_invalidate_advance
++    cmp ax,word ptr [data_buffer_lba]
++    jne absolute_invalidate_advance
++    mov dl,byte ptr [fs_drive]
++    cmp dl,byte ptr [data_buffer_drive]
++    jne absolute_invalidate_advance
++    mov byte ptr [data_buffer_dirty],0
++absolute_invalidate_advance:
++    inc ax
++    loop absolute_invalidate_next
++    cmp word ptr [buffer_pool_segment],0
++    je absolute_invalidate_done
++    call buffer_pool_refresh_dirty
++absolute_invalidate_done:
++    pop es
++    popa
++    popf
++    ret
++
++# AX=LBA, ES:BX physical destination; preserve public transfer registers/flags.
++absolute_read_physical:
++    call fs_read_uncached
++    jc absolute_read_physical_done
++    call absolute_overlay
++absolute_read_physical_done:
++    ret
++absolute_overlay:
++    pushf
++    pusha
++    push ds
++    push es
++    mov di,bx
++    mov ax,word ptr [absolute_lba]
++    mov cx,word ptr [absolute_transfer_count]
++absolute_overlay_next:
++    push cx
++    push di
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je absolute_overlay_legacy
++    push es
++    mov es,word ptr [buffer_pool_segment]
++    test byte ptr es:[bx+1],2
++    jz absolute_overlay_clean
++    mov si,bx
++    add si,16
++    mov dx,es
++    pop es
++    push ds
++    mov ds,dx
++    mov cx,512
++    rep movsb
++    pop ds
++    jmp absolute_overlay_advance
++absolute_overlay_clean:
++    pop es
++    jmp absolute_overlay_advance
++absolute_overlay_legacy:
++    cmp word ptr [buffer_pool_segment],0
++    jne absolute_overlay_advance
++    cmp byte ptr [data_buffer_dirty],0
++    je absolute_overlay_advance
++    cmp ax,word ptr [data_buffer_lba]
++    jne absolute_overlay_advance
++    mov dl,byte ptr [fs_drive]
++    cmp dl,byte ptr [data_buffer_drive]
++    jne absolute_overlay_advance
++    mov si,offset data_buffer_bytes
++    mov cx,512
++    rep movsb
++absolute_overlay_advance:
++    pop di
++    pop cx
++    add di,512
++    jnc absolute_overlay_no_wrap
++    cmp byte ptr [absolute_wrap_buffer],1
++    je absolute_overlay_no_wrap
++    mov dx,es
++    add dx,0x1000
++    mov es,dx
++absolute_overlay_no_wrap:
++    inc ax
++    dec cx
++    jnz absolute_overlay_next
++    pop es
++    pop ds
++    popa
++    popf
++    ret
+--- /dev/null
++++ b/src/blockcritical.inc
+@@ -0,0 +1,104 @@
++# SPDX-License-Identifier: GPL-3.0-only
++# Experimental data-read critical path; metadata and writes remain separate work.
++block_read_critical:
++    mov ah,0x3e
++    jmp block_data_critical
++block_write_critical:
++    mov ah,0x3f
++    jmp block_data_critical
++block_directory_read_critical:
++    mov ah,0x18
++    jmp block_metadata_area
++block_directory_write_critical:
++    mov ah,0x19
++block_metadata_area:
++    push bx
++    cmp byte ptr [fs_io_reload],0
++    jne block_metadata_fat
++    mov bx,word ptr [fs_io_lba]
++    cmp bx,1
++    jb block_metadata_ready
++    or ah,2
++    cmp bx,word ptr [fs_root_start]
++    jb block_metadata_ready
++    add ah,2
++    cmp bx,word ptr [fs_data_start]
++    jb block_metadata_ready
++    add ah,2
++    jmp block_metadata_ready
++block_metadata_fat:
++    or ah,2
++block_metadata_ready:
++    pop bx
++    jmp block_data_critical
++block_data_critical:
++    inc word ptr [block_critical_serial]
++    push bx
++    mov al,12
++    cmp byte ptr [fs_io_status],0x10
++    jne block_not_crc
++    mov al,4
++    jmp block_code_ready
++block_not_crc:
++    cmp byte ptr [fs_io_status],3
++    jne block_not_protected
++    xor al,al
++    jmp block_code_ready
++block_not_protected:
++    cmp byte ptr [fs_io_status],4
++    jne block_not_sector
++    mov al,8
++    jmp block_code_ready
++block_not_sector:
++    cmp byte ptr [fs_io_status],0x80
++    jne block_code_ready
++    mov al,2
++block_code_ready:
++    call system_record_device_error
++    mov byte ptr [extended_locus],2
++    pop bx
++    push word ptr [system_critical_error]
++    pushad
++    push ds
++    push es
++    movzx di,al
++    mov bp,cs
++    mov si,offset disk_header
++    mov al,byte ptr [fs_drive]
++    mov word ptr [system_critical_error],1
++    call sft_public_export
++    int 0x24
++    mov bp,sp
++    mov byte ptr ss:[bp+32],al
++    pop es
++    pop ds
++    popad
++    pop word ptr [system_critical_error]
++    test ah,0x20
++    jnz block_action_allowed
++    test al,al
++    jnz block_action_allowed
++    mov al,3
++block_action_allowed:
++    cmp al,2
++    jne block_read_action
++    cmp word ptr [process_depth],0
++    je block_read_action
++    cmp byte ptr [data_buffer_critical_active],0
++    je block_abort_data_ready
++    call buffer_pool_discard_volume
++    cmp byte ptr [fq_critical],0
++    je block_abort_fat_ready
++    call fq_discard_volume
++    mov byte ptr [file_fat_dirty],0
++    mov byte ptr [fq_critical],0
++block_abort_fat_ready:
++    mov byte ptr [data_buffer_dirty],0
++    mov byte ptr [data_buffer_critical_active],0
++block_abort_data_ready:
++    mov ax,0x0200
++    jmp terminate_status
++block_read_action:
++    ret
++
++block_critical_serial: .word 0
+--- /dev/null
++++ b/src/bufferpool.inc
+@@ -0,0 +1,485 @@
++# SPDX-License-Identifier: GPL-3.0-only
++# Boot-reserved cache storage. Entries:16-byte internal header +512 data bytes.
++# This foundation does not yet replace the single-sector data-cache policy.
++buffer_pool_initialize:
++    pushad
++    push es
++    mov bx,word ptr [config_buffers_setting]
++    add bx,word ptr [config_readahead_setting]
++    mov word ptr [buffer_pool_count],bx
++    imul bx,bx,33
++    mov word ptr [buffer_pool_paragraphs],bx
++    mov dx,8
++    call mem_alloc
++    jc buffer_pool_failed
++    mov word ptr [buffer_pool_segment],ax
++    mov es,ax
++    xor di,di
++    xor ax,ax
++    mov cx,word ptr [buffer_pool_count]
++    imul cx,cx,264
++    rep stosw
++    xor bx,bx
++    mov cx,word ptr [buffer_pool_count]
++buffer_pool_entry:
++    mov byte ptr es:[bx],0xff
++    mov dword ptr es:[bx+4],0xffffffff
++    mov ax,bx
++    add ax,528
++    cmp cx,1
++    jne buffer_pool_link
++    mov ax,0xffff
++buffer_pool_link:
++    mov word ptr es:[bx+12],ax
++    add bx,528
++    loop buffer_pool_entry
++    cmp byte ptr [file_fat_dirty],0
++    je buffer_pool_bootstrap_data
++    movzx bx,byte ptr [fs_drive]
++    mov byte ptr [fq_fallback+bx],1
++buffer_pool_bootstrap_data:
++    cmp byte ptr [data_buffer_dirty],0
++    je buffer_pool_bootstrap_done
++    mov ax,word ptr [data_buffer_lba]
++    call buffer_pool_save
++buffer_pool_bootstrap_done:
++    pop es
++    popad
++    clc
++    ret
++buffer_pool_failed:
++    pop es
++    popad
++    mov ax,8
++    stc
++    ret
++buffer_pool_segment: .word 0
++buffer_pool_count: .word 0
++buffer_pool_paragraphs: .word 0
++
++# AX=volume-relative LBA, BX=matching header or FFFF. Other registers preserved.
++# Valid entries are tagged with the selected logical volume; media identity
++# and multiple-entry replacement are separate work still to be implemented.
++buffer_pool_locate:
++    push ax
++    push cx
++    push dx
++    push es
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_not_found
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    mov dl,byte ptr [fs_drive]
++    xor bx,bx
++buffer_pool_locate_next:
++    test byte ptr es:[bx+1],1
++    jz buffer_pool_locate_advance
++    cmp dl,byte ptr es:[bx]
++    jne buffer_pool_locate_advance
++    cmp ax,word ptr es:[bx+4]
++    jne buffer_pool_locate_advance
++    cmp word ptr es:[bx+6],0
++    je buffer_pool_located
++buffer_pool_locate_advance:
++    add bx,528
++    loop buffer_pool_locate_next
++buffer_pool_not_found:
++    mov bx,0xffff
++buffer_pool_located:
++    pop es
++    pop dx
++    pop cx
++    pop ax
++    ret
++
++# Copy the current staged data sector into an existing/free primary entry.
++# Never evict another valid entry here. The current one-sector policy frees
++# its old entry before requesting a different sector.
++buffer_pool_save:
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_saved
++    pushad
++    push es
++    call buffer_pool_locate
++    mov es,word ptr [buffer_pool_segment]
++    cmp bx,0xffff
++    jne buffer_pool_save_new
++    xor bx,bx
++    mov cx,word ptr [config_buffers_setting]
++buffer_pool_find_free:
++    test byte ptr es:[bx+1],1
++    jz buffer_pool_save_new
++    add bx,528
++    loop buffer_pool_find_free
++    pop es
++    popad
++    stc
++    ret
++buffer_pool_save_new:
++    mov edx,dword ptr [buffer_pool_serial]
++    inc dword ptr [buffer_pool_serial]
++    mov dword ptr es:[bx+8],edx
++buffer_pool_save_entry:
++    mov dl,byte ptr [fs_drive]
++    mov byte ptr es:[bx],dl
++    mov byte ptr es:[bx+1],3
++    mov byte ptr es:[bx+2],0
++    mov word ptr es:[bx+4],ax
++    mov word ptr es:[bx+6],0
++    mov di,bx
++    add di,16
++    mov si,offset data_buffer_bytes
++    mov cx,256
++    rep movsw
++    pop es
++    popad
++buffer_pool_saved:
++    clc
++    ret
++
++# Restore authoritative pool contents into the BIOS-safe staging sector.
++buffer_pool_restore:
++    pushad
++    push ds
++    push es
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_restore_miss
++    mov si,bx
++    add si,16
++    mov ax,word ptr [buffer_pool_segment]
++    mov ds,ax
++    push cs
++    pop es
++    mov di,offset data_buffer_bytes
++    mov cx,256
++    rep movsw
++    pop es
++    pop ds
++    popad
++    clc
++    ret
++buffer_pool_restore_miss:
++    pop es
++    pop ds
++    popad
++    stc
++    ret
++
++buffer_pool_discard_active:
++    pushad
++    push es
++    mov ax,word ptr [data_buffer_lba]
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_discard_done
++    mov es,word ptr [buffer_pool_segment]
++    mov byte ptr es:[bx+1],0
++buffer_pool_discard_done:
++    pop es
++    popad
++    ret
++
++# Oldest valid dirty data entry on the selected logical volume, AX=LBA.
++buffer_pool_first:
++    push bp
++    mov bp,2
++    jmp buffer_pool_first_mask
++buffer_pool_first_valid:
++    push bp
++    mov bp,1
++buffer_pool_first_mask:
++    push cx
++    push edx
++    push si
++    push di
++    push es
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_first_none
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    xor si,si
++    mov di,0xffff
++    mov edx,0xffffffff
++buffer_pool_first_next:
++    mov ax,bp
++    test byte ptr es:[si+1],al
++    jz buffer_pool_first_advance
++    cmp bp,1
++    je buffer_pool_first_age
++    mov al,byte ptr [fs_drive]
++    cmp al,byte ptr es:[si]
++    jne buffer_pool_first_advance
++buffer_pool_first_age:
++    cmp di,0xffff
++    je buffer_pool_first_choose
++    cmp dword ptr es:[si+8],edx
++    jae buffer_pool_first_advance
++buffer_pool_first_choose:
++    mov di,si
++    mov edx,dword ptr es:[si+8]
++buffer_pool_first_advance:
++    add si,528
++    loop buffer_pool_first_next
++    mov bx,di
++    cmp bx,0xffff
++    je buffer_pool_first_none
++    mov ax,word ptr es:[bx+4]
++    pop es
++    pop di
++    pop si
++    pop edx
++    pop cx
++    pop bp
++    clc
++    ret
++buffer_pool_first_none:
++    pop es
++    pop di
++    pop si
++    pop edx
++    pop cx
++    pop bp
++    stc
++    ret
++
++buffer_pool_refresh_dirty:
++    push ax
++    push cx
++    push si
++    push es
++    mov byte ptr [data_buffer_dirty],0
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_refresh_done
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    xor si,si
++buffer_pool_refresh_next:
++    test byte ptr es:[si+1],2
++    jnz buffer_pool_refresh_found
++    add si,528
++    loop buffer_pool_refresh_next
++    jmp buffer_pool_refresh_done
++buffer_pool_refresh_found:
++    mov byte ptr [data_buffer_dirty],1
++buffer_pool_refresh_done:
++    pop es
++    pop si
++    pop cx
++    pop ax
++    ret
++
++buffer_pool_discard_volume:
++    push ax
++    push cx
++    push si
++    push es
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_discard_volume_done
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    mov al,byte ptr [fs_drive]
++    xor si,si
++buffer_pool_discard_volume_next:
++    cmp al,byte ptr es:[si]
++    jne buffer_pool_discard_volume_advance
++    mov byte ptr es:[si+1],0
++buffer_pool_discard_volume_advance:
++    add si,528
++    loop buffer_pool_discard_volume_next
++buffer_pool_discard_volume_done:
++    pop es
++    pop si
++    pop cx
++    pop ax
++    ret
++buffer_pool_serial: .long 0
++
++# Read hits promote an entry just as write hits do. Internal serials implement
++# access recency without reproducing the reference's linked-list representation.
++buffer_pool_promote:
++    pushad
++    push es
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_promote_done
++    mov es,word ptr [buffer_pool_segment]
++    mov edx,dword ptr [buffer_pool_serial]
++    inc dword ptr [buffer_pool_serial]
++    mov dword ptr es:[bx+8],edx
++buffer_pool_promote_done:
++    pop es
++    popad
++    ret
++
++# Optional clean-root fill from ES:BX. This first metadata stage reuses a clean
++# victim, but does not yet evict dirty data during a metadata read.
++buffer_pool_save_clean_root:
++    pushad
++    push ds
++    push es
++    mov dx,es
++    mov si,bx
++    push ax
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    xor bx,bx
++buffer_pool_root_free:
++    test byte ptr es:[bx+1],1
++    jz buffer_pool_root_slot
++    add bx,528
++    loop buffer_pool_root_free
++    call buffer_pool_first_valid
++    jc buffer_pool_root_skip
++    test byte ptr es:[bx+1],2
++    jnz buffer_pool_root_skip
++buffer_pool_root_slot:
++    pop ax
++    mov byte ptr es:[bx+1],1
++    mov byte ptr es:[bx+2],1
++    mov word ptr es:[bx+4],ax
++    mov word ptr es:[bx+6],0
++    mov al,byte ptr [fs_drive]
++    mov byte ptr es:[bx],al
++    mov eax,dword ptr [buffer_pool_serial]
++    inc dword ptr [buffer_pool_serial]
++    mov dword ptr es:[bx+8],eax
++    mov di,bx
++    add di,16
++    mov ds,dx
++    mov cx,256
++    rep movsw
++    jmp buffer_pool_root_done
++buffer_pool_root_skip:
++    pop ax
++buffer_pool_root_done:
++    pop es
++    pop ds
++    popad
++    ret
++
++buffer_pool_invalidate_clean:
++    pushad
++    push es
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_invalidate_done
++    mov es,word ptr [buffer_pool_segment]
++    test byte ptr es:[bx+1],2
++    jnz buffer_pool_invalidate_done
++    mov byte ptr es:[bx+1],0
++buffer_pool_invalidate_done:
++    pop es
++    popad
++    ret
++
++buffer_pool_purge_clean:
++    pushad
++    push es
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_purge_done
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    xor bx,bx
++buffer_pool_purge_next:
++    test byte ptr es:[bx+1],2
++    jnz buffer_pool_purge_advance
++    mov byte ptr es:[bx+1],0
++buffer_pool_purge_advance:
++    add bx,528
++    loop buffer_pool_purge_next
++buffer_pool_purge_done:
++    pop es
++    popad
++    ret
++
++# SI=cluster. Clean FAT sectors share the pool. Pending full-FAT state remains
++# authoritative under the existing writer until dirty metadata joins the pool.
++buffer_pool_fat_read:
++    pushad
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_fat_read_done
++    cmp byte ptr [file_fat_dirty],0
++    jne buffer_pool_fat_read_done
++    call buffer_pool_fat_position
++buffer_pool_fat_read_next:
++    call buffer_pool_fat_sector
++    inc ax
++    loop buffer_pool_fat_read_next
++buffer_pool_fat_read_done:
++    popad
++    ret
++
++# AX=first primary-FAT LBA, CX=one or two sectors for the entry word.
++buffer_pool_fat_position:
++    mov ax,si
++    cmp byte ptr [fs_fat_bits],16
++    je buffer_pool_fat_position16
++    shr ax,1
++    add ax,si
++    jmp buffer_pool_fat_position_ready
++buffer_pool_fat_position16:
++    shl ax,1
++buffer_pool_fat_position_ready:
++    mov dx,ax
++    and dx,511
++    shr ax,9
++    inc ax
++    mov cx,1
++    cmp dx,511
++    jne buffer_pool_fat_position_done
++    inc cx
++buffer_pool_fat_position_done:
++    ret
++
++buffer_pool_fat_sector:
++    pushad
++    push es
++    mov dx,ax
++    dec dx
++    shl dx,9
++    add dx,word ptr [fs_fat_offset]
++    mov es,word ptr [fs_fat_segment]
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_fat_sector_miss
++    push ax
++    push ds
++    mov si,bx
++    add si,16
++    mov di,dx
++    mov ax,word ptr [buffer_pool_segment]
++    mov ds,ax
++    mov cx,256
++    rep movsw
++    pop ds
++    pop ax
++    call buffer_pool_promote
++    jmp buffer_pool_fat_sector_done
++buffer_pool_fat_sector_miss:
++    mov bx,dx
++    call buffer_pool_save_clean_root
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_fat_sector_done
++    mov es,word ptr [buffer_pool_segment]
++    mov byte ptr es:[bx+2],2
++buffer_pool_fat_sector_done:
++    pop es
++    popad
++    ret
++
++# FAT12 may modify a packed word crossing a sector boundary. Invalidate both
++# cached sectors before mutating the private image, preserving the new value AX.
++buffer_pool_invalidate_fat_entry:
++    pushad
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_invalidate_fat_done
++    call buffer_pool_fat_position
++buffer_pool_invalidate_fat_next:
++    call buffer_pool_invalidate_clean
++    inc ax
++    loop buffer_pool_invalidate_fat_next
++buffer_pool_invalidate_fat_done:
++    popad
++    ret
+--- a/src/calendar.inc
++++ b/src/calendar.inc
+@@ -186,3 +186,32 @@
+ calendar_month_day: .word 0x0101
+ calendar_ready: .byte 0
+ calendar_lengths: .byte 31,28,31,30,31,30,31,31,30,31,30,31
++
++# Internal clock snapshot, CH/CL=hour/minute, DH/DL=second/hundredth.
++# No public DOS call: internal metadata stamping preserves error context.
++calendar_get_time:
++    call calendar_read_ticks
++    movzx eax,cx
++    shl eax,16
++    mov ax,dx
++    mov ebx,6553600
++    mul ebx
++    mov ebx,1193180
++    div ebx
++    xor edx,edx
++    mov ebx,100
++    div ebx
++    push dx
++    xor edx,edx
++    mov ebx,60
++    div ebx
++    push dx
++    xor edx,edx
++    div ebx
++    mov cl,dl
++    mov ch,al
++    pop dx
++    mov dh,dl
++    pop ax
++    mov dl,al
++    ret
+--- a/src/config.inc
++++ b/src/config.inc
+@@ -4,6 +4,8 @@
+     mov byte ptr [lastdrive_capacity], 5
+     mov byte ptr [config_break_setting], 0
+     mov word ptr [config_files_setting], 8
++    mov word ptr [config_buffers_setting],15
++    mov word ptr [config_readahead_setting],0
+     mov byte ptr [config_line_length], 0
+     mov byte ptr [config_line_overflow], 0
+     mov byte ptr [config_after_cr], 0
+@@ -115,6 +117,11 @@
+     call config_match_keyword
+     mov dl, 2
+     jnc config_command_value
++    mov di,offset config_buffers
++    mov cx,7
++    call config_match_keyword
++    mov dl,4
++    jnc config_command_value
+     mov di, offset config_device
+     mov cx, 6
+     call config_match_keyword
+@@ -140,6 +147,8 @@
+     call driver_load
+     jmp config_parse_done
+ config_regular_value:
++    cmp dl,4
++    je config_buffers_value
+     cmp dl, 1
+     je config_break_value
+     cmp dl, 2
+@@ -174,6 +183,56 @@
+     jne config_invalid_break
+     mov byte ptr [config_break_setting], bl
+     jmp config_parse_done
++# Primary1..99; optional secondary0..8. Omitted secondary retains its value.
++config_buffers_value:
++    mov bp,word ptr [config_readahead_setting]
++    call config_buffer_number
++    jc config_parse_done
++    test bx,bx
++    jz config_parse_done
++    mov di,bx
++    call config_skip_space
++    cmp byte ptr [si],','
++    jne config_buffers_end
++    inc si
++    call config_skip_space
++    call config_buffer_number
++    jc config_parse_done
++    cmp bx,8
++    ja config_parse_done
++    mov bp,bx
++    call config_skip_space
++config_buffers_end:
++    cmp byte ptr [si],0
++    jne config_parse_done
++    mov word ptr [config_buffers_setting],di
++    mov word ptr [config_readahead_setting],bp
++    jmp config_parse_done
++config_buffer_number:
++    xor bx,bx
++    xor cx,cx
++config_buffer_digit:
++    mov al,byte ptr [si]
++    sub al,'0'
++    cmp al,9
++    ja config_buffer_number_end
++    xor ah,ah
++    imul bx,bx,10
++    add bx,ax
++    cmp bx,99
++    ja config_buffer_number_bad
++    inc cx
++    inc si
++    jmp config_buffer_digit
++config_buffer_number_end:
++    test cx,cx
++    jz config_buffer_number_bad
++    clc
++    ret
++config_buffer_number_bad:
++    stc
++    ret
++
+ config_files_value:
+     xor bx, bx
+     xor cx, cx
+@@ -271,3 +330,7 @@
+ config_invalid_break_text: .ascii "CONFIG.SYS: invalid BREAK\r\n$"
+ config_line: .space 128
+ config_block: .space 256
++
++config_buffers: .ascii "BUFFERS"
++config_buffers_setting: .word 15
++config_readahead_setting: .word 0
+--- /dev/null
++++ b/src/databuffer.inc
+@@ -0,0 +1,180 @@
++# SPDX-License-Identifier: GPL-3.0-only
++# Experimental single-sector existing-data writeback cache.
++data_buffer_prepare:
++    cmp word ptr [buffer_pool_segment],0
++    je data_buffer_prepare_legacy
++    pusha
++    push es
++    call buffer_pool_locate
++    cmp bx,0xffff
++    jne data_buffer_prepare_ready
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    xor bx,bx
++data_buffer_prepare_room:
++    test byte ptr es:[bx+1],1
++    jz data_buffer_prepare_ready
++    add bx,528
++    loop data_buffer_prepare_room
++    call buffer_pool_first_valid
++    jc data_buffer_prepare_no_owner
++    test byte ptr es:[bx+1],2
++    jnz data_buffer_prepare_dirty_victim
++    mov byte ptr es:[bx+1],0
++    jmp data_buffer_prepare_ready
++data_buffer_prepare_dirty_victim:
++    push ax
++    mov al,byte ptr [fs_drive]
++    cmp al,byte ptr es:[bx]
++    pop ax
++    jne data_buffer_prepare_no_owner
++    mov word ptr [data_buffer_lba],ax
++    mov al,byte ptr [fs_drive]
++    mov byte ptr [data_buffer_drive],al
++    call data_buffer_flush_one
++    jc data_buffer_prepare_failed
++data_buffer_prepare_ready:
++    pop es
++    popa
++    clc
++    ret
++data_buffer_prepare_no_owner:
++    mov ax,8
++data_buffer_prepare_failed:
++    mov word ptr [data_buffer_prepare_error],ax
++    pop es
++    popa
++    mov ax,word ptr [data_buffer_prepare_error]
++    stc
++    ret
++data_buffer_prepare_legacy:
++    cmp byte ptr [data_buffer_dirty],0
++    je data_buffer_ok
++    cmp ax,word ptr [data_buffer_lba]
++    jne data_buffer_flush
++    ret
++
++# Public flush drains dirty data entries belonging to the selected volume.
++data_buffer_flush:
++    cmp word ptr [buffer_pool_segment],0
++    je data_buffer_flush_one
++    pusha
++    mov byte ptr [data_flush_failed],0
++data_buffer_flush_next:
++    call buffer_pool_first
++    jc data_buffer_flush_complete
++    mov word ptr [data_buffer_lba],ax
++    mov al,byte ptr [fs_drive]
++    mov byte ptr [data_buffer_drive],al
++    call data_buffer_flush_one
++    jnc data_buffer_flush_next
++    mov byte ptr [data_flush_failed],1
++    jmp data_buffer_flush_next
++data_buffer_flush_complete:
++    cmp byte ptr [data_flush_failed],0
++    jne data_buffer_flush_failed
++    popa
++    clc
++    ret
++data_buffer_flush_failed:
++    popa
++    mov ax,83
++    stc
++    ret
++
++data_buffer_flush_one:
++    push ax
++    call fq_active_kind
++    cmp al,2
++    pop ax
++    je fq_flush_active
++    cmp byte ptr [data_buffer_dirty],0
++    je data_buffer_ok
++    push ax
++    mov ax,word ptr [data_buffer_lba]
++    call buffer_pool_restore
++    pop ax
++    pusha
++    push es
++    push cs
++    pop es
++    mov bx,offset data_buffer_bytes
++    mov ax,word ptr [data_buffer_lba]
++data_buffer_flush_retry:
++    call fs_write
++    jnc data_buffer_flushed
++    push ax
++    mov byte ptr [data_buffer_critical_active],1
++    call block_write_critical
++    mov byte ptr [data_buffer_critical_active],0
++    cmp al,1
++    je data_buffer_flush_again
++    test al,al
++    je data_buffer_flush_ignored
++    pop ax
++    call buffer_pool_discard_active
++    call buffer_pool_refresh_dirty
++    pop es
++    popa
++    mov ax,83
++    stc
++    ret
++data_buffer_flush_again:
++    pop ax
++    jmp data_buffer_flush_retry
++data_buffer_flush_ignored:
++    pop ax
++data_buffer_flushed:
++    call buffer_pool_discard_active
++    call buffer_pool_refresh_dirty
++    pop es
++    popa
++data_buffer_ok:
++    clc
++    ret
++
++data_buffer_store:
++    pusha
++    push es
++    mov word ptr [data_buffer_lba],ax
++    mov al,byte ptr [fs_drive]
++    mov byte ptr [data_buffer_drive],al
++    push cs
++    pop es
++    mov si,offset fs_sector
++    mov di,offset data_buffer_bytes
++    mov cx,256
++    rep movsw
++    mov byte ptr [data_buffer_dirty],1
++    mov ax,word ptr [data_buffer_lba]
++    call buffer_pool_save
++    pop es
++    popa
++    jc data_buffer_store_full
++    clc
++    ret
++data_buffer_store_full:
++    mov ax,8
++    stc
++    ret
++
++data_buffer_read:
++    call buffer_pool_restore
++    call buffer_pool_promote
++    pusha
++    mov si,offset data_buffer_bytes
++    mov di,bx
++    mov cx,256
++    rep movsw
++    popa
++    clc
++    ret
++
++data_buffer_critical_active: .byte 0
++data_buffer_dirty: .byte 0
++data_buffer_drive: .byte 0
++data_buffer_lba: .word 0
++.align 2
++data_buffer_bytes: .space 512
++
++data_buffer_prepare_error: .word 0
+--- a/src/disk.inc
++++ b/src/disk.inc
+@@ -240,7 +240,7 @@
+     push cs
+     pop es
+     mov bx, offset fs_sector
+-    call fs_read
++    call fs_read_uncached
+     jc disk_request_read_error
+     les di, dword ptr [disk_buffer]
+     mov si, offset fs_sector
+@@ -262,7 +262,7 @@
+     jc disk_request_write_error
+     cmp byte ptr [disk_transfer_write], 2
+     jne disk_request_buffer_advance
+-    call fs_read
++    call fs_read_uncached
+     jc disk_request_read_error
+     push ds
+     lds si, dword ptr [disk_buffer]
+--- /dev/null
++++ b/src/fatqueue.inc
+@@ -0,0 +1,213 @@
++# SPDX-License-Identifier: GPL-3.0-only
++# Dirty FAT sectors enter the shared cache when a slot is available. A per-drive
++# fallback bit retains the full-image writer when not all edits can be queued.
++buffer_pool_fat_changed:
++    pushad
++    cmp word ptr [buffer_pool_segment],0
++    je fq_changed_done
++    call buffer_pool_fat_position
++fq_changed_next:
++    call fq_store_sector
++    inc ax
++    loop fq_changed_next
++fq_changed_done:
++    popad
++    ret
++fq_store_sector:
++    pushad
++    push ds
++    push es
++    mov dx,ax
++    dec dx
++    shl dx,9
++    add dx,word ptr [fs_fat_offset]
++    call buffer_pool_locate
++    mov es,word ptr [buffer_pool_segment]
++    cmp bx,0xffff
++    jne fq_store_ready
++    xor bx,bx
++    mov cx,word ptr [config_buffers_setting]
++fq_store_find:
++    test byte ptr es:[bx+1],1
++    jz fq_store_ready
++    add bx,528
++    loop fq_store_find
++    movzx bx,byte ptr [fs_drive]
++    mov byte ptr [fq_fallback+bx],1
++    jmp fq_store_done
++fq_store_ready:
++    mov word ptr es:[bx+4],ax
++    mov word ptr es:[bx+6],0
++    mov al,byte ptr [fs_drive]
++    mov byte ptr es:[bx],al
++    mov byte ptr [data_buffer_drive],al
++    mov byte ptr es:[bx+1],3
++    mov byte ptr es:[bx+2],2
++    mov byte ptr es:[bx+3],2
++    mov ax,word ptr [fs_fat_sectors]
++    mov word ptr es:[bx+14],ax
++    mov eax,dword ptr [buffer_pool_serial]
++    inc dword ptr [buffer_pool_serial]
++    mov dword ptr es:[bx+8],eax
++    mov di,bx
++    add di,16
++    mov si,dx
++    mov ax,word ptr [fs_fat_segment]
++    mov ds,ax
++    mov cx,256
++    rep movsw
++    pop es
++    pop ds
++    popad
++    mov byte ptr [data_buffer_dirty],1
++    ret
++fq_store_done:
++    pop es
++    pop ds
++    popad
++    ret
++
++# AL=active entry type. Preserve all other registers.
++fq_active_kind:
++    push bx
++    push es
++    mov ax,word ptr [data_buffer_lba]
++    call buffer_pool_locate
++    xor ax,ax
++    cmp bx,0xffff
++    je fq_kind_done
++    mov es,word ptr [buffer_pool_segment]
++    mov al,byte ptr es:[bx+2]
++fq_kind_done:
++    pop es
++    pop bx
++    ret
++
++fq_flush_active:
++    pushad
++    push es
++    mov byte ptr [fq_failed],0
++    mov ax,word ptr [data_buffer_lba]
++    call buffer_pool_restore
++    call buffer_pool_locate
++    mov es,word ptr [buffer_pool_segment]
++    mov dx,word ptr es:[bx+14]
++    movzx cx,byte ptr es:[bx+3]
++    push cs
++    pop es
++    mov bx,offset data_buffer_bytes
++fq_flush_copy:
++    call fs_write
++    jnc fq_flush_next
++    push ax
++    mov ah,0x1b
++    mov byte ptr [fq_critical],1
++    mov byte ptr [data_buffer_critical_active],1
++    call block_data_critical
++    mov byte ptr [data_buffer_critical_active],0
++    mov byte ptr [fq_critical],0
++    cmp al,1
++    pop ax
++    je fq_flush_copy
++    mov byte ptr [fq_failed],1
++fq_flush_next:
++    add ax,dx
++    loop fq_flush_copy
++    call buffer_pool_discard_active
++    call buffer_pool_refresh_dirty
++    call fq_refresh_pending
++    call disk_invalidate_free
++    pop es
++    popad
++    cmp byte ptr [fq_failed],0
++    je fq_flush_ok
++    mov ax,83
++    stc
++    ret
++fq_flush_ok:
++    clc
++    ret
++
++fq_refresh_pending:
++    pushad
++    push es
++    movzx bx,byte ptr [fs_drive]
++    mov al,byte ptr [fq_fallback+bx]
++    mov byte ptr [file_fat_dirty],al
++    cmp word ptr [buffer_pool_segment],0
++    je fq_pending_done
++    mov es,word ptr [buffer_pool_segment]
++    mov al,byte ptr [fs_drive]
++    mov cx,word ptr [config_buffers_setting]
++    xor bx,bx
++fq_pending_next:
++    cmp al,byte ptr es:[bx]
++    jne fq_pending_advance
++    cmp byte ptr es:[bx+2],2
++    jne fq_pending_advance
++    test byte ptr es:[bx+1],2
++    jz fq_pending_advance
++    mov byte ptr [file_fat_dirty],1
++    jmp fq_pending_done
++fq_pending_advance:
++    add bx,528
++    loop fq_pending_next
++fq_pending_done:
++    pop es
++    popad
++    ret
++
++# Retire cached FAT records before the legacy whole-image writer takes over.
++fq_discard_volume:
++    pushad
++    push es
++    movzx bx,byte ptr [fs_drive]
++    mov byte ptr [fq_fallback+bx],0
++    cmp word ptr [buffer_pool_segment],0
++    je fq_discard_done
++    mov es,word ptr [buffer_pool_segment]
++    mov al,byte ptr [fs_drive]
++    mov cx,word ptr [config_buffers_setting]
++    xor bx,bx
++fq_discard_next:
++    cmp al,byte ptr es:[bx]
++    jne fq_discard_advance
++    cmp byte ptr es:[bx+2],2
++    jne fq_discard_advance
++    mov byte ptr es:[bx+1],0
++fq_discard_advance:
++    add bx,528
++    loop fq_discard_next
++fq_discard_done:
++    pop es
++    popad
++    call buffer_pool_refresh_dirty
++    ret
++fq_fallback: .space FS_MAX_DRIVES
++fq_failed: .byte 0
++fq_critical: .byte 0
++data_flush_failed: .byte 0
++
++# SI=cluster. Prepare cache room for its FAT word before mutation. This path
++# propagates eviction failure through allocation's existing error return.
++fq_prepare_entry:
++    cmp word ptr [buffer_pool_segment],0
++    je fq_prepare_ok
++    push cx
++    push dx
++    call buffer_pool_fat_position
++fq_prepare_next:
++    call data_buffer_prepare
++    jc fq_prepare_failed
++    inc ax
++    loop fq_prepare_next
++    pop dx
++    pop cx
++fq_prepare_ok:
++    clc
++    ret
++fq_prepare_failed:
++    pop dx
++    pop cx
++    stc
++    ret
+--- a/src/fileclock.inc
++++ b/src/fileclock.inc
+@@ -2,8 +2,7 @@
+ # Return packed FAT time/date in CX/DX, preserving other registers.
+ file_clock_stamp:
+     pushad
+-    mov ah, 0x2c
+-    int 0x21
++    call calendar_get_time
+     movzx ax, ch
+     shl ax, 11
+     movzx bx, cl
+@@ -13,9 +12,9 @@
+     shr bx, 1
+     or ax, bx
+     mov word ptr [file_clock_time], ax
+-    mov ah, 0x2a
+-    int 0x21
+-    sub cx, 1980
++    mov cx,word ptr [calendar_year]
++    mov dx,word ptr [calendar_month_day]
++    sub cx,1980
+     shl cx, 9
+     movzx ax, dh
+     shl ax, 5
+@@ -36,9 +35,63 @@
+     je file_clock_no_change
+     pushad
+     push es
++    mov byte ptr [file_clock_fat_failed],0
++file_clock_refresh_retry:
++    call data_buffer_flush
++    jnc file_clock_data_ready
++    # A truncated file still publishes both FAT copies and its directory
++    # after a failed cached-data write, retaining the first failure.
++    test byte ptr [di+27],8
++    jz file_clock_close_error
++    mov byte ptr [file_clock_fat_failed],1
++file_clock_data_ready:
++    mov al,byte ptr [di+14]
++    call fs_select_drive
++    jc file_clock_close_error
++    test byte ptr [di+27],8
++    jz file_clock_fat_ready
++    cmp byte ptr [file_fat_dirty],0
++    je file_clock_fat_ready
++    call write_flush_fat_close
++    jnc file_clock_fat_ready
++    mov byte ptr [file_clock_fat_failed],1
++file_clock_fat_ready:
++    push dword ptr [di+4]
++    push word ptr [di+2]
+     call file_refresh
+-    jc file_clock_close_error
++    pop word ptr [di+2]
++    pop dword ptr [di+4]
++    jnc file_clock_refresh_ready
++    cmp ax,30
++    jne file_clock_close_error
++    mov ax,word ptr [di+16]
++    call block_directory_read_critical
++    cmp al,1
++    je file_clock_refresh_retry
++    mov ax,83
++    jmp file_clock_close_error
++file_clock_refresh_ready:
++    test byte ptr [di+27],1
++    jz file_clock_explicit_time
+     call file_clock_stamp
++    jmp file_clock_time_ready
++file_clock_explicit_time:
++    test byte ptr [di+27],4
++    jz file_clock_directory_time
++    call sft_public_address
++    mov bx,ax
++    mov ax,PUBLIC_SFT_SEGMENT
++    mov es,ax
++    mov cx,word ptr es:[bx+13]
++    mov dx,word ptr es:[bx+15]
++    jmp file_clock_time_ready
++file_clock_directory_time:
++    # Refresh supplied the directory record containing the explicit time.
++    mov si,word ptr [di+18]
++    add si,offset fs_sector
++    mov cx,word ptr [si+22]
++    mov dx,word ptr [si+24]
++file_clock_time_ready:
+     push cx
+     push dx
+     push cs
+@@ -53,21 +106,53 @@
+     mov si, word ptr [di+18]
+     add si, offset fs_sector
+     mov word ptr [si+22], cx
+-    mov word ptr [si+24], dx
++    mov word ptr [si+24],dx
++    test byte ptr [di+27],2
++    jz file_clock_archive_ready
++    mov al,byte ptr [di+20]
++    mov byte ptr [si+11],al
++file_clock_archive_ready:
++    mov ax,word ptr [di+2]
++    mov word ptr [si+26],ax
++    mov eax,dword ptr [di+4]
++    mov dword ptr [si+28],eax
++    mov ax,word ptr [di+16]
++file_clock_metadata_retry:
+     call fs_write
+-    jc file_clock_write_error
++    jnc file_clock_metadata_done
++    push ax
++    call block_directory_write_critical
++    cmp al,1
++    je file_clock_metadata_again
++    pop ax
++    mov ax,83
++    jmp file_clock_close_error
++file_clock_metadata_again:
++    pop ax
++    jmp file_clock_metadata_retry
++file_clock_metadata_done:
++    mov byte ptr [extended_locus],2
++    and byte ptr [di+27],0xf3
+     call sft_public_time
+     cmp word ptr [di], 1
+     jne file_clock_keep_pending
+     mov byte ptr [di+27], 0
+ file_clock_keep_pending:
++    cmp byte ptr [file_clock_fat_failed],0
++    je file_clock_close_ok
++    mov ax,83
++    jmp file_clock_close_error
++file_clock_close_ok:
+     pop es
+     popad
+ file_clock_no_change:
+     clc
+     ret
+ file_clock_read_error:
+-    mov ax, 30
++    call block_directory_read_critical
++    cmp al,1
++    je file_clock_time_ready
++    mov ax,83
+     jmp file_clock_close_error
+ file_clock_write_error:
+     call file_write_error_code
+@@ -81,3 +166,5 @@
+ file_clock_time: .word 0
+ file_clock_date: .word 0
+ file_clock_error: .word 0
++
++file_clock_fat_failed: .byte 0
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -4,9 +4,66 @@
+ # All writes are synchronous. Disk reset discards read caches; PC/AT floppy
+ # change-line checks also invalidate stale media state automatically.
+ fs_reset:
+-    mov byte ptr [fs_loaded_drive], 0xff
+-    mov word ptr [fs_cached_lba], 0xffff
+-    jmp success
++    call fs_save_fat_owner
++    cmp byte ptr [data_buffer_dirty],0
++    je fs_reset_data_ready
++    mov al,byte ptr [fs_floppy_first_dirty]
++    cmp al,2
++    jae fs_reset_flush_data
++    cmp al,byte ptr [data_buffer_drive]
++    jne fs_reset_data_ready
++fs_reset_flush_data:
++    call data_buffer_flush
++fs_reset_data_ready:
++    cmp byte ptr [fs_drive],2
++    jb fs_reset_inactive_start
++    cmp byte ptr [file_fat_dirty],0
++    je fs_reset_inactive_start
++    call write_flush_fat_close
++fs_reset_inactive_start:
++    mov al,byte ptr [fs_floppy_first_dirty]
++    cmp al,2
++    jae fs_reset_inactive_done
++    mov byte ptr [fs_reset_first_drive],al
++    xor si,si
++fs_reset_inactive_next:
++    mov ax,si
++    xor al,byte ptr [fs_reset_first_drive]
++    movzx bx,al
++    cmp byte ptr [fs_floppy_fat_dirty+bx],0
++    je fs_reset_inactive_advance
++    call fs_reset_select_drive
++    jc fs_reset_inactive_advance
++    cmp byte ptr [data_buffer_dirty],0
++    je fs_reset_volume_data_ready
++    mov al,byte ptr [data_buffer_drive]
++    cmp al,byte ptr [fs_drive]
++    jne fs_reset_volume_data_ready
++    call data_buffer_flush
++fs_reset_volume_data_ready:
++    call write_flush_fat_close
++    movzx bx,byte ptr [fs_drive]
++    mov byte ptr [fs_floppy_fat_dirty+bx],0
++fs_reset_inactive_advance:
++    inc si
++    cmp si,2
++    jb fs_reset_inactive_next
++    mov byte ptr [fs_floppy_first_dirty],0xff
++fs_reset_inactive_done:
++    cmp byte ptr [data_buffer_dirty],0
++    je fs_reset_data_done
++    mov al,byte ptr [data_buffer_drive]
++    call fs_reset_select_drive
++    jc fs_reset_data_done
++    call data_buffer_flush
++fs_reset_data_done:
++    call buffer_pool_purge_clean
++    # Disk reset preserves caller carry and retains hardware extended state.
++    mov byte ptr [fs_loaded_drive],0xff
++    mov word ptr [fs_cached_lba],0xffff
++    mov byte ptr [extended_locus],1
++    mov byte ptr ss:[bp+14],0xff
++    jmp restore
+ 
+ fs_init:
+     mov byte ptr [current_drive], dl
+@@ -16,15 +73,32 @@
+ 
+ # AL=DOS drive index; select volume geometry/FAT, preserve registers except AX on error.
+ fs_select_drive:
++    cmp byte ptr [data_buffer_dirty],0
++    je fs_select_buffer_ready
++    cmp al,byte ptr [data_buffer_drive]
++    je fs_select_buffer_ready
++    push ax
++    call data_buffer_flush
++    jc fs_select_buffer_error
++    pop ax
++    jmp fs_select_buffer_ready
++fs_select_buffer_error:
++    pop ax
++    mov ax,83
++    stc
++    ret
++fs_select_buffer_ready:
+     cmp al, byte ptr [fs_drive_count]
+     jae fs_select_invalid
++    call fs_save_fat_owner
+     call fs_media_check
+     cmp al, byte ptr [fs_loaded_drive]
+     je fs_select_ready
+     push es
+     pusha
+-    mov byte ptr [fs_drive], al
+-    mov byte ptr [file_fat_dirty], 0
++    mov byte ptr [fs_drive],al
++    mov byte ptr [fs_reload_active],1
++    mov byte ptr [file_fat_dirty],0
+     call fs_floppy_geometry
+     mov byte ptr [fs_loaded_drive], 0xff
+     mov word ptr [fs_cached_lba], 0xffff
+@@ -64,25 +138,43 @@
+     call fs_mount_validate
+     jc fs_select_io
+ fs_select_fat:
++    movzx bx,byte ptr [fs_drive]
++    cmp bx,2
++    jae fs_select_fat_read
++    cmp byte ptr [fs_floppy_fat_dirty+bx],0
++    je fs_select_fat_read
++    mov byte ptr [file_fat_dirty],1
++    jmp fs_select_fat_loaded
++fs_select_fat_read:
+     mov ax, 1
+     mov bx, word ptr [fs_fat_offset]
+     mov es, word ptr [fs_fat_segment]
+     mov di, word ptr [fs_fat_sectors]
+ fs_init_next:
+     call fs_read
++    jnc fs_init_sector_ready
++    # Read the corresponding sector of the mirror before escalating.
++    push ax
++    add ax,word ptr [fs_fat_sectors]
++    call fs_read
++    pop ax
+     jc fs_select_io
++fs_init_sector_ready:
+     inc ax
+     add bx, 512
+     dec di
+     jnz fs_init_next
++fs_select_fat_loaded:
+     mov al, byte ptr [fs_drive]
+-    mov byte ptr [fs_loaded_drive], al
++    mov byte ptr [fs_loaded_drive],al
++    mov byte ptr [fs_reload_active],0
+     popa
+     pop es
+ fs_select_ready:
+     clc
+     ret
+ fs_select_io:
++    mov byte ptr [fs_reload_active],0
+     popa
+     pop es
+     mov ax, 30
+@@ -118,6 +210,7 @@
+     out dx, al
+     test cl, 0x80
+     jz fs_media_restore
++    call buffer_pool_purge_clean
+     mov byte ptr [fs_loaded_drive], 0xff
+     mov word ptr [fs_cached_lba], 0xffff
+     xor bh, bh
+@@ -392,13 +485,50 @@
+ 
+ # AX=LBA, ES:BX=destination. Registers preserved; carry reports disk failure.
+ fs_read:
++    push bx
++    call buffer_pool_locate
++    cmp bx,0xffff
++    pop bx
++    jne data_buffer_read
++    cmp word ptr [buffer_pool_segment],0
++    jne fs_read_optional_root
++    cmp byte ptr [data_buffer_dirty],0
++    je fs_read_optional_root
++    cmp ax,word ptr [data_buffer_lba]
++    jne fs_read_optional_root
++    push ax
++    mov al,byte ptr [fs_drive]
++    cmp al,byte ptr [data_buffer_drive]
++    pop ax
++    je data_buffer_read
++fs_read_optional_root:
++    call fs_read_uncached
++    jc fs_read_optional_return
++    cmp word ptr [buffer_pool_segment],0
++    je fs_read_optional_ok
++    cmp ax,word ptr [fs_root_start]
++    jb fs_read_optional_ok
++    cmp ax,word ptr [fs_data_start]
++    jae fs_read_optional_ok
++    call buffer_pool_save_clean_root
++fs_read_optional_ok:
++    clc
++fs_read_optional_return:
++    ret
++fs_read_uncached:
+     cmp byte ptr [fs_drive], 2
+     jae fs_edd_read
+     mov byte ptr [fs_chs_command], 2
+ fs_chs_io:
+     pusha
+-    mov si, ax
++    mov si,ax
++    mov word ptr [fs_io_lba],ax
++    mov al,byte ptr [fs_reload_active]
++    mov byte ptr [fs_io_reload],al
+     mov bp, 3
++    cmp byte ptr [absolute_io_policy],0
++    je fs_read_retry
++    mov bp,5
+ fs_read_retry:
+     mov ax, si
+     xor dx, dx
+@@ -414,11 +544,20 @@
+     mov dl, byte ptr [fs_drive]
+     mov ah, byte ptr [fs_chs_command]
+     mov al, 1
++    cmp byte ptr [absolute_io_policy],0
++    je fs_chs_issue
++    mov al,byte ptr [absolute_transfer_count]
++fs_chs_issue:
+     int 0x13
+     jnc fs_read_ok
+     mov byte ptr [fs_io_status], ah
+     cmp ah, 3
+     je fs_chs_failed
++    cmp byte ptr [absolute_io_policy],0
++    je fs_chs_reset_retry
++    cmp ah,0x80
++    je fs_chs_failed
++fs_chs_reset_retry:
+     xor ax, ax
+     int 0x13
+     dec bp
+@@ -506,6 +645,25 @@
+     jb fs_range_bad
+     cmp si, word ptr [fs_max_cluster]
+     ja fs_range_bad
++    cmp word ptr [fs_range_offset],0
++    jne fs_range_small_read
++    cmp word ptr [fs_range_left],512
++    jb fs_range_small_read
++    cmp byte ptr [data_buffer_dirty],0
++    jne fs_range_small_read
++    call read_run_plan
++    cmp word ptr [read_run_count],0
++    je fs_range_small_read
++    call read_run_transfer
++    jc fs_range_error
++    add di,ax
++    add word ptr [fs_range_read],ax
++    sub word ptr [fs_range_left],ax
++    mov si,word ptr [read_run_last_cluster]
++    mov ax,word ptr [read_run_last_sector]
++    mov word ptr [fs_range_cluster_sector],ax
++    jmp fs_range_advance
++fs_range_small_read:
+     push es
+     push di
+     push cs
+@@ -517,8 +675,33 @@
+     cmp ax, word ptr [fs_cached_lba]
+     je fs_range_cached
+     mov word ptr [fs_cached_lba], 0xffff
++fs_range_data_retry:
+     call fs_read
+-    jc fs_range_cache_error
++    jnc fs_range_data_loaded
++    push ax
++    call block_read_critical
++    cmp al,1
++    je fs_range_data_again
++    test al,al
++    jz fs_range_data_ignore
++    pop ax
++    pop di
++    pop es
++    mov ax,83
++    stc
++    ret
++fs_range_data_again:
++    pop ax
++    jmp fs_range_data_retry
++fs_range_data_ignore:
++    pop ax
++    pop di
++    pop es
++    mov ax,word ptr [fs_range_left]
++    add word ptr [fs_range_read],ax
++    mov word ptr [fs_range_left],0
++    jmp fs_range_done
++fs_range_data_loaded:
+     mov word ptr [fs_cached_lba], ax
+ fs_range_cached:
+     clc
+@@ -539,6 +722,7 @@
+     add word ptr [fs_range_read], cx
+     rep movsb
+     pop si
++fs_range_advance:
+     cmp word ptr [fs_range_left], 0
+     je fs_range_done
+     mov word ptr [fs_range_offset], 0
+@@ -580,6 +764,7 @@
+ 
+ # SI=cluster -> AX=FAT12/FAT16 entry; BX and ES preserved.
+ fs_fat_get:
++    call buffer_pool_fat_read
+     push bx
+     push es
+     mov es, word ptr [fs_fat_segment]
+@@ -625,6 +810,10 @@
+     mov word ptr [fs_fat_sectors], 9
+     mov byte ptr [fs_fat_bits], 12
+     mov word ptr [fs_fat_offset], offset fs_fat
++    cmp byte ptr [fs_drive],1
++    jne fs_floppy_fat_selected
++    mov word ptr [fs_fat_offset],offset fs_floppy_b_fat
++fs_floppy_fat_selected:
+     push ax
+     mov ax, cs
+     mov word ptr [fs_fat_segment], ax
+@@ -650,6 +839,7 @@
+     mov dx, 0x4200
+     jmp fs_edd_io
+ fs_write:
++    call buffer_pool_invalidate_clean
+     call fs_write_raw
+     jc fs_verify_return
+     cmp byte ptr [verify_flag], 0
+@@ -661,7 +851,7 @@
+     push ds
+     pop es
+     mov bx, offset fs_verify_buffer
+-    call fs_read
++    call fs_read_uncached
+     pop es
+     jc fs_verify_failed
+     mov si, offset fs_verify_buffer
+@@ -693,7 +883,10 @@
+     mov dx, 0x4300
+ fs_edd_io:
+     pushad
+-    mov word ptr [fs_dap+4], bx
++    mov word ptr [fs_io_lba],ax
++    mov cl,byte ptr [fs_reload_active]
++    mov byte ptr [fs_io_reload],cl
++    mov word ptr [fs_dap+4],bx
+     mov word ptr [fs_dap+6], es
+     movzx eax, ax
+     add eax, dword ptr [fs_volume_base]
+@@ -730,6 +923,9 @@
+     .word 1, 0, 0
+     .quad 0
+ fs_io_status: .byte 0
++fs_io_lba: .word 0
++fs_io_reload: .byte 0
++fs_reload_active: .byte 0
+ 
+ fs_validate_bpb:
+     cmp word ptr [fs_sector+11], 512
+@@ -830,3 +1026,50 @@
+ fs_bpb_invalid:
+     stc
+     ret
++
++fs_floppy_fat_dirty: .space 2
++.align 2
++fs_floppy_b_fat: .space 4608
++
++# Remember the first pending floppy, independently of the currently selected one.
++fs_save_fat_owner:
++    push ax
++    push bx
++    movzx bx,byte ptr [fs_drive]
++    cmp bx,2
++    jae fs_save_owner_done
++    mov al,byte ptr [file_fat_dirty]
++    mov byte ptr [fs_floppy_fat_dirty+bx],al
++    test al,al
++    jz fs_save_owner_clean
++    cmp byte ptr [fs_floppy_first_dirty],0xff
++    jne fs_save_owner_done
++    mov byte ptr [fs_floppy_first_dirty],bl
++    jmp fs_save_owner_done
++fs_save_owner_clean:
++    cmp bl,byte ptr [fs_floppy_first_dirty]
++    jne fs_save_owner_done
++    xor bx,1
++    mov byte ptr [fs_floppy_first_dirty],0xff
++    cmp byte ptr [fs_floppy_fat_dirty+bx],0
++    je fs_save_owner_done
++    mov byte ptr [fs_floppy_first_dirty],bl
++fs_save_owner_done:
++    pop bx
++    pop ax
++    ret
++fs_floppy_first_dirty: .byte 0xff
++fs_reset_first_drive: .byte 0
++
++# Reset traverses pending volumes in order. Selecting an older volume must
++# not prematurely flush the cached data belonging to a later volume.
++fs_reset_select_drive:
++    push bx
++    mov bl,byte ptr [data_buffer_dirty]
++    mov byte ptr [data_buffer_dirty],0
++    push bx
++    call fs_select_drive
++    pop bx
++    mov byte ptr [data_buffer_dirty],bl
++    pop bx
++    ret
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -1,6 +1,7 @@
+ # SPDX-License-Identifier: GPL-3.0-only
+ # Synchronous file creation/writes on supported media; directory entry identity lives in SFT.
+ file_create:
++    mov byte ptr [fc_pending_fat_fail],0
+     # Exclusive-create capacity failure precedes path resolution on PC DOS.
+     cmp byte ptr ss:[bp+15], 0x5b
+     jne fc_resolve_path
+@@ -26,8 +27,19 @@
+     call file_reserve_handle          # preflight handle capacity before truncation
+     jc error
+     mov word ptr [fc_old_cluster], 0
++fc_lookup_retry:
++    mov byte ptr [fs_io_status],0
+     call fs_lookup_attributes
+-    jc fc_new
++    jnc fc_lookup_done
++    cmp ax,30
++    jne fc_new
++    cmp byte ptr [fs_io_status],0
++    je error
++    call block_directory_read_critical
++    cmp al,1
++    je fc_lookup_retry
++    jmp fc_critical_fail
++fc_lookup_done:
+     cmp byte ptr ss:[bp+15], 0x5b
+     jne fc_truncate
+     test byte ptr [fs_attributes], 0x10
+@@ -42,6 +54,30 @@
+     jc error
+     mov ax, word ptr [fs_cluster]
+     mov word ptr [fc_old_cluster], ax
++    # Existing creation releases the tail before publishing the zero-size entry.
++    # A failed directory write leaves the original first cluster at EOF.
++    test ax,ax
++    jz fc_entry_ready
++    mov si,ax
++    call fs_fat_get
++    call file_is_eof
++    jnc fc_entry_ready
++    mov si,ax
++    call file_free_chain
++    jc error
++    mov si,word ptr [fc_old_cluster]
++    mov ax,0xfff
++    cmp byte ptr [fs_fat_bits],16
++    jne fc_tail_eof
++    mov ax,0xffff
++fc_tail_eof:
++    call fs_fat_set
++    mov byte ptr [file_fat_dirty],1
++    call file_flush_fat
++    jnc fc_entry_ready
++    cmp ax,83
++    jne error
++    mov byte ptr [fc_pending_fat_fail],1
+     jmp fc_entry_ready
+ fc_new:
+     cmp ax, 2
+@@ -76,8 +112,38 @@
+     mov word ptr es:[di+13], dx
+     mov ax, word ptr [fs_entry_lba]
+     mov bx, offset fs_sector
++fc_metadata_retry:
+     call fs_write
+-    jc write_io_error
++    jnc fc_metadata_written
++    push ax
++    call block_directory_write_critical
++    cmp al,1
++    je fc_metadata_again
++    pop ax
++fc_critical_fail:
++    mov word ptr [fs_cached_lba],0xffff
++    mov ax,83
++    call system_record_error
++    mov ax,5
++    jmp error_trace
++fc_metadata_again:
++    pop ax
++    jmp fc_metadata_retry
++fc_metadata_written:
++    cmp byte ptr [fc_pending_fat_fail],0
++    je fc_metadata_no_pending_fail
++    cmp byte ptr [fat_primary_complete],0
++    je fc_critical_fail
++    # Primary FAT is durable; retain the cached truncation through mirror Fail.
++    mov si,word ptr [fc_old_cluster]
++    xor ax,ax
++    call fs_fat_set
++    mov byte ptr [file_fat_dirty],1
++    mov word ptr [file_alloc_hint],2
++    mov al,byte ptr [fs_drive]
++    mov byte ptr [fs_loaded_drive],al
++    jmp fc_critical_fail
++fc_metadata_no_pending_fail:
+     mov si, word ptr [fc_old_cluster]
+     call file_free_chain
+     jc error
+@@ -86,6 +152,7 @@
+     mov word ptr [fs_cluster], 0
+     mov dword ptr [fs_size], 0
+     mov byte ptr [file_open_kind], 0
++    mov byte ptr [extended_locus],1
+     jmp file_open_slot
+ 
+ # Return fs_entry_lba/offset for a free entry in the resolved parent.
+@@ -207,13 +274,21 @@
+     jc fr_read_error
+     mov si, word ptr [di+18]
+     add si, offset fs_sector
++    test byte ptr [di+27],8
++    jnz fr_cached_allocation
+     mov ax, word ptr [si+26]
+     mov word ptr [di+2], ax
+     mov eax, dword ptr [si+28]
+     mov dword ptr [di+4], eax
++fr_cached_allocation:
+     mov al, byte ptr [si+11]
+-    mov byte ptr [di+20], al
+-    call sft_public_time
++    test byte ptr [di+27],2
++    jz fr_archive_ready
++    # Pending publication retains the SFT's complete cached attributes.
++    mov al,byte ptr [di+20]
++fr_archive_ready:
++    mov byte ptr [di+20],al
++    # Open-file timestamps stay authoritative until an explicit update/commit.
+     clc
+     jmp fr_return
+ fr_pending_fcb:
+@@ -239,11 +314,17 @@
+     ret
+ 
+ file_disk_write:
++    mov ax,word ptr [block_critical_serial]
++    mov word ptr [fw_critical_serial],ax
+     call file_check_buffer
+     jc error
+     call file_refresh
+     jc error
+-    mov word ptr [fw_file], di
++    mov eax,dword ptr [di+4]
++    mov dword ptr [fw_original_size],eax
++    mov ax,word ptr [di+2]
++    mov word ptr [fw_original_cluster],ax
++    mov word ptr [fw_file],di
+     mov word ptr [fw_done], 0
+     mov word ptr [fw_error], 0
+     mov ax, word ptr ss:[bp+12]
+@@ -278,7 +359,54 @@
+     jc fw_failed
+     test ax, ax
+     jz fw_finish                    # disk full: report actual written byte count
+-    mov cx, 512
++    # Direct existing-data runs; extension, gaps, partial edges and VERIFY
++    # retain the buffered path until their request contexts are implemented.
++    cmp byte ptr [verify_flag],0
++    jne fw_buffered_chunk
++    mov eax,dword ptr [fw_cursor]
++    cmp eax,dword ptr [fw_requested]
++    jb fw_buffered_chunk
++    test ax,511
++    jnz fw_buffered_chunk
++    cmp word ptr [fw_left],512
++    jb fw_buffered_chunk
++    mov di,word ptr [fw_file]
++    mov edx,dword ptr [di+4]
++    sub edx,eax
++    jc fw_buffered_chunk
++    cmp edx,512
++    jb fw_buffered_chunk
++    movzx eax,word ptr [fw_left]
++    cmp edx,eax
++    jae fw_run_left_ready
++    mov ax,dx
++fw_run_left_ready:
++    mov word ptr [fs_range_left],ax
++    mov ax,word ptr [fw_sector_in_cluster]
++    mov word ptr [fs_range_cluster_sector],ax
++    mov si,word ptr [di+24]
++    les di,dword ptr [fw_user]
++    call read_run_plan
++    cmp word ptr [read_run_count],0
++    je fw_buffered_chunk
++    call data_buffer_flush
++    jc fw_failed
++    call write_run_transfer
++    jc fw_failed
++    mov word ptr [fw_chunk],ax
++    mov di,word ptr [fw_file]
++    mov si,word ptr [read_run_last_cluster]
++    mov word ptr [di+24],si
++    movzx eax,word ptr [fw_chunk]
++    add eax,dword ptr [fw_cursor]
++    dec eax
++    shr eax,9
++    mov cl,byte ptr [fs_cluster_shift]
++    shr eax,cl
++    mov word ptr [di+22],ax
++    jmp fw_write_count
++fw_buffered_chunk:
++    mov cx,512
+     mov bx, word ptr [fw_cursor]
+     and bx, 511
+     mov word ptr [fw_sector_offset], bx
+@@ -302,6 +430,8 @@
+     pop es
+     mov ax, word ptr [fw_lba]
+     mov bx, offset fs_sector
++    call data_buffer_prepare
++    jc fw_failed
+     call fs_read
+     jc fw_read_failed
+     mov di, offset fs_sector
+@@ -318,10 +448,40 @@
+     rep movsb
+     pop ds
+ fw_write_sector:
++    cmp byte ptr [verify_flag],0
++    jne fw_uncached_write
++    cmp word ptr [fw_chunk],512
++    jae fw_uncached_write
++    mov eax,dword ptr [fw_cursor]
++    cmp eax,dword ptr [fw_requested]
++    jb fw_uncached_write
++    mov ax,word ptr [fw_lba]
++    call data_buffer_store
++    jc fw_failed
++    jmp fw_write_count
++fw_uncached_write:
++    call data_buffer_flush
++    jc fw_failed
+     mov ax, word ptr [fw_lba]
+     mov bx, offset fs_sector
++fw_data_retry:
+     call fs_write
+-    jc fw_write_failed
++    jnc fw_write_count
++    push ax
++    call block_write_critical
++    cmp al,1
++    je fw_data_again
++    test al,al
++    jz fw_data_ignored
++    pop ax
++    mov ax,83
++    jmp fw_failed
++fw_data_again:
++    pop ax
++    jmp fw_data_retry
++fw_data_ignored:
++    pop ax
++fw_write_count:
+     movzx eax, word ptr [fw_chunk]
+     mov edx, dword ptr [fw_cursor]
+     add dword ptr [fw_cursor], eax
+@@ -345,24 +505,67 @@
+ fw_failed:
+     mov word ptr [fw_error], ax
+ fw_finish:
++    # An unaccepted first data request has nothing to publish. Preserve the
++    # chosen critical failure rather than provoking a second metadata error.
++    cmp word ptr [fw_error],83
++    jne fw_finish_commit
++    cmp word ptr [fw_done],0
++    jne fw_finish_commit
++    cmp byte ptr [file_fat_dirty],0
++    jne fw_finish_commit
++    mov ax,83
++    jmp error
++fw_finish_commit:
+     mov di, word ptr [fw_file]
+     movzx eax, word ptr [fw_done]
+     add dword ptr [di+8], eax
+     or byte ptr [di+20], 0x20
++    test byte ptr [di+27],8
++    jnz fw_defer_publication
++    cmp byte ptr [data_buffer_dirty],0
++    je fw_flush_publication
++    mov eax,dword ptr [di+4]
++    cmp eax,dword ptr [fw_original_size]
++    jne fw_defer_publication
++    mov ax,word ptr [di+2]
++    cmp ax,word ptr [fw_original_cluster]
++    jne fw_defer_publication
++fw_flush_publication:
+     call file_flush_fat
+     jc fw_finish_error
++    cmp byte ptr [di+28],0
++    jne fw_publish_now
++    mov eax,dword ptr [di+4]
++    cmp eax,dword ptr [fw_original_size]
++    jne fw_publish_now
++    mov ax,word ptr [di+2]
++    cmp ax,word ptr [fw_original_cluster]
++    jne fw_publish_now
++    or byte ptr [di+27],2
++    jmp fw_publication_ready
++fw_defer_publication:
++    or byte ptr [di+27],10
++    jmp fw_publication_ready
++fw_publish_now:
+     call file_publish
+     jc fw_finish_error
+-    cmp word ptr [fw_done], 0
++    and byte ptr [di+27],0xfd
++fw_publication_ready:
++    cmp word ptr [fw_done],0
+     jne fw_mark_timestamp
+     cmp word ptr [fw_error], 0
+     jne fw_timestamp_ready
+ fw_mark_timestamp:
+-    mov byte ptr [di+27], 1
++    or byte ptr [di+27],1
+ fw_timestamp_ready:
+     mov ax, word ptr [fw_error]
+     test ax, ax
+     jnz error
++    mov ax,word ptr [block_critical_serial]
++    cmp ax,word ptr [fw_critical_serial]
++    je fw_success_locus_ready
++    mov byte ptr [extended_locus],1
++fw_success_locus_ready:
+     mov ax, word ptr [fw_done]
+     mov word ptr ss:[bp+14], ax
+     jmp success
+@@ -394,7 +597,7 @@
+     mov si, word ptr [di+2]
+     test si, si
+     jnz fws_walk
+-    call file_alloc_cluster
++    call file_write_alloc_cluster
+     jc fws_return
+     test ax, ax
+     jz fws_return
+@@ -408,13 +611,15 @@
+     call file_is_eof
+     jc fws_existing
+     mov word ptr [fw_previous_cluster], si
+-    call file_alloc_cluster
++    call file_write_alloc_cluster
+     jc fws_return
+     test ax, ax
+     jz fws_return
+     push ax
+     mov si, word ptr [fw_previous_cluster]
+     call fs_fat_set
++    # Allocation may have flushed its EOF before this final chain link.
++    mov byte ptr [file_fat_dirty],1
+     pop ax
+     mov si, ax
+     jmp fws_advance
+@@ -450,6 +655,28 @@
+     mov ax, 30
+     stc
+     ret
++
++# A partial first-sector write can retain a whole single-sector cluster in
++# the existing cache; allocation itself need not write the zero-filled sector.
++file_write_alloc_cluster:
++    mov byte ptr [file_alloc_cache_zero],0
++    cmp byte ptr [verify_flag],0
++    jne fwa_allocate
++    cmp word ptr [fs_spc],1
++    jne fwa_allocate
++    cmp word ptr [fw_left],0
++    je fwa_allocate
++    cmp word ptr [fw_left],512
++    jae fwa_allocate
++    mov eax,dword ptr [fw_cursor]
++    cmp eax,dword ptr [fw_requested]
++    jne fwa_allocate
++    mov byte ptr [file_alloc_cache_zero],1
++fwa_allocate:
++    call file_alloc_cluster
++    mov byte ptr [file_alloc_cache_zero],0
++    ret
++file_alloc_cache_zero: .byte 0
+ 
+ # Allocate and zero a whole cluster, without publishing it in a file yet.
+ file_alloc_cluster:
+@@ -483,6 +710,21 @@
+     mov word ptr [fa_cluster], si
+     inc si
+     mov word ptr [file_alloc_hint], si
++    cmp byte ptr [file_alloc_cache_zero],0
++    je fa_zero_direct
++    # Reserve/update FAT before requesting the new partial data sector. Clear
++    # the eligibility flag while eviction may enter critical Abort cleanup.
++    mov byte ptr [file_alloc_cache_zero],0
++    mov si,word ptr [fa_cluster]
++    call fq_prepare_entry
++    jc fa_return
++    call fa_mark_fat
++    mov ax,word ptr [fa_cluster]
++    call fs_cluster_lba
++    call data_buffer_prepare
++    jc fa_return
++    mov byte ptr [file_alloc_cache_zero],1
++fa_zero_direct:
+     push cs
+     pop es
+     mov di, offset fs_sector
+@@ -495,19 +737,19 @@
+     call fs_cluster_lba
+     mov bx, offset fs_sector
+     mov cx, word ptr [fs_spc]
++    cmp byte ptr [file_alloc_cache_zero],0
++    je fa_zero
++    call data_buffer_store
++    jc fa_return
++    jmp fa_allocated_return
+ fa_zero:
+     call fs_write
+     jc fa_write_error
+     inc ax
+     loop fa_zero
+-    mov si, word ptr [fa_cluster]
+-    mov ax, 0xfff
+-    cmp byte ptr [fs_fat_bits], 16
+-    jne fa_eof
+-    mov ax, 0xffff
+-fa_eof:
+-    call fs_fat_set
+-    mov byte ptr [file_fat_dirty], 1
++fa_mark_allocated:
++    call fa_mark_fat
++fa_allocated_return:
+     mov ax, word ptr [fa_cluster]
+     clc
+     jmp fa_return
+@@ -522,17 +764,30 @@
+     pop bx
+     ret
+ 
++fa_mark_fat:
++    mov si, word ptr [fa_cluster]
++    mov ax, 0xfff
++    cmp byte ptr [fs_fat_bits], 16
++    jne fa_eof
++    mov ax, 0xffff
++fa_eof:
++    call fs_fat_set
++    mov byte ptr [file_fat_dirty], 1
++    ret
++
+ file_flush_fat:
+     cmp byte ptr [file_fat_dirty], 0
+     je ffl_ok
++    call fq_discard_volume
+     push di
+-    call write_flush_fat
++    call write_flush_fat_critical
+     pop di
+-    jc file_fault_write
++    jc ffl_critical_return
+     mov byte ptr [file_fat_dirty], 0
+     call disk_invalidate_free
+ ffl_ok:
+     clc
++ffl_critical_return:
+     ret
+ 
+ # DI=SFT, persist metadata (data and FAT are already durable).
+@@ -628,21 +883,52 @@
+ fwt_set_size:
+     mov eax, dword ptr [fw_requested]
+     mov dword ptr [di+4], eax
+-    jmp fw_finish
++    # Zero-count shrink updates the open record before any physical write.
++    or byte ptr [di+20],0x20
++    or byte ptr [di+27],11
++    xor ax,ax
++    mov word ptr ss:[bp+14],ax
++    jmp success
+ 
+ file_set_attributes:
+     mov es, word ptr ss:[bp+16]
+     mov si, word ptr ss:[bp+10]
+     call fs_name_from_path
+     jc error
++attribute_lookup_retry:
++    mov byte ptr [fs_io_status],0
+     call fs_lookup_attributes
+-    jc error
++    jnc attribute_lookup_done
++    cmp ax,30
++    jne error
++    cmp byte ptr [fs_io_status],0
++    je error
++    call block_directory_read_critical
++    cmp al,1
++    je attribute_lookup_again
++    jmp attribute_critical_fail
++attribute_lookup_again:
++    mov byte ptr [extended_locus],1
++    jmp attribute_lookup_retry
++attribute_lookup_done:
+     push cs
+     pop es
+     mov ax, word ptr [fs_entry_lba]
+     mov bx, offset fs_sector
++attribute_sector_read_retry:
+     call fs_read
+-    jc write_read_error
++    jnc attribute_sector_read_done
++    push ax
++    call block_directory_read_critical
++    cmp al,1
++    je attribute_sector_read_again
++    pop ax
++    jmp attribute_critical_fail
++attribute_sector_read_again:
++    mov byte ptr [extended_locus],1
++    pop ax
++    jmp attribute_sector_read_retry
++attribute_sector_read_done:
+     mov si, word ptr [fs_entry_offset]
+     add si, offset fs_sector
+     mov al, byte ptr [si+11]
+@@ -652,56 +938,111 @@
+     or al, dl
+     mov byte ptr [si+11], al
+     mov ax, word ptr [fs_entry_lba]
++attribute_metadata_retry:
+     call fs_write
+-    jc write_io_error
++    jnc attribute_metadata_done
++    push ax
++    call block_directory_write_critical
++    cmp al,1
++    je attribute_metadata_again
++    pop ax
++attribute_critical_fail:
++    mov word ptr [fs_cached_lba],0xffff
++    mov ax,83
++    call system_record_error
++    mov ax,2
++    jmp error_trace
++attribute_metadata_again:
++    pop ax
++    jmp attribute_metadata_retry
++attribute_metadata_done:
+     mov word ptr [fs_cached_lba], 0xffff
++    mov word ptr ss:[bp+14],0
+     jmp success
+ 
+ file_commit:
++    mov byte ptr [extended_locus],1
+     mov bx, word ptr ss:[bp+8]
+     call handle_get
+     jc error
++    cmp byte ptr [di+27],0
++    jne commit_refresh_retry
++    cmp byte ptr [di+13],0
++    jne commit_clean_done
++    mov al,byte ptr [di+14]
++    call fs_select_drive
++    jc error
++    cmp byte ptr [di+26],0
++    je commit_clean_done
++    mov ax,34
++    jmp error
++commit_clean_done:
++    jmp success
++commit_refresh_retry:
++    mov byte ptr [fs_io_status],0
++    push dword ptr [di+4]
++    push word ptr [di+2]
+     call file_refresh
+-    jc error
++    pop word ptr [di+2]
++    pop dword ptr [di+4]
++    jnc commit_refresh_ready
++    cmp ax,30
++    jne error
++    cmp byte ptr [fs_io_status],0
++    je error
++    call block_directory_read_critical
++    cmp al,1
++    je commit_refresh_retry
++    mov ax,83
++    jmp error
++commit_refresh_ready:
++    mov al,byte ptr [di+27]
++    push ax
++    call file_clock_close
++    pop dx
++    jc error
++    and dl,3
++    or byte ptr [di+27],dl
+     jmp success
+ file_datetime:
+-    mov bx, word ptr ss:[bp+8]
++    mov bx,word ptr ss:[bp+8]
+     call handle_get
+     jc error
+-    cmp byte ptr [di+13], 0
++    cmp byte ptr [di+13],0
+     jne file_invalid_handle
+-    call file_refresh
+-    jc error
+-    push cs
+-    pop es
+-    mov ax, word ptr [di+16]
+-    mov bx, offset fs_sector
+-    mov word ptr [fs_cached_lba], 0xffff
+-    call fs_read
+-    jc write_read_error
+-    mov si, word ptr [di+18]
+-    add si, offset fs_sector
+-    cmp byte ptr ss:[bp+14], 0
++    # Time/date are cached open-file metadata; no media access here.
++    cmp byte ptr ss:[bp+14],0
+     je file_datetime_get
+-    cmp byte ptr ss:[bp+14], 1
++    cmp byte ptr ss:[bp+14],1
+     jne file_invalid_function
+-    mov dx, word ptr ss:[bp+12]
+-    mov word ptr [si+22], dx
+-    mov dx, word ptr ss:[bp+10]
+-    mov word ptr [si+24], dx
+-    call fs_write
+-    jc write_io_error
+-    call sft_public_time
+-    mov byte ptr [di+27], 0
++    cmp byte ptr [di+26],0
++    je file_datetime_cached_set
++    mov ax,34
++    jmp error
++file_datetime_cached_set:
++    call sft_public_address
++    mov bx,ax
++    mov ax,PUBLIC_SFT_SEGMENT
++    mov es,ax
++    mov ax,word ptr ss:[bp+12]
++    mov word ptr es:[bx+13],ax
++    mov ax,word ptr ss:[bp+10]
++    mov word ptr es:[bx+15],ax
++    and byte ptr [di+27],0xfe
++    or byte ptr [di+27],4
+     jmp success
+ file_datetime_get:
+-    call sft_public_time
+-    mov ax, word ptr [si+22]
+-    mov word ptr ss:[bp+12], ax
+-    mov ax, word ptr [si+24]
+-    mov word ptr ss:[bp+10], ax
++    call sft_public_address
++    mov bx,ax
++    mov ax,PUBLIC_SFT_SEGMENT
++    mov es,ax
++    mov ax,word ptr es:[bx+13]
++    mov word ptr ss:[bp+12],ax
++    mov ax,word ptr es:[bx+15]
++    mov word ptr ss:[bp+10],ax
+     jmp success
+ 
++fc_pending_fat_fail: .byte 0
+ fc_old_cluster: .word 0
+ fc_index: .word 0
+ ff_next_cluster: .word 0
+@@ -722,3 +1063,8 @@
+ fwt_release: .word 0
+ file_alloc_hint: .word 2
+ file_fat_dirty: .byte 0
++
++fw_original_size: .long 0
++fw_original_cluster: .word 0
++
++fw_critical_serial: .word 0
+--- a/src/handles.inc
++++ b/src/handles.inc
+@@ -318,8 +318,14 @@
+     mov al,14
+     call driver_notify
+     call file_clock_close
+-    jc error
+-    mov byte ptr es:[bx+si], 0xff
++    jnc file_close_metadata_done
++    cmp ax,83
++    jne error
++    mov byte ptr es:[bx+si],0xff
++    dec word ptr [di]
++    jmp error
++file_close_metadata_done:
++    mov byte ptr es:[bx+si],0xff
+     dec word ptr [di]
+     jmp success
+ 
+--- a/src/kernel.s
++++ b/src/kernel.s
+@@ -29,6 +29,10 @@
+     mov word ptr es:[0x92], ax
+     mov word ptr es:[0x6c], offset console_break_notify
+     mov word ptr es:[0x6e], ax
++    mov word ptr es:[0x94],offset absolute_read
++    mov word ptr es:[0x96],ax
++    mov word ptr es:[0x98],offset absolute_write
++    mov word ptr es:[0x9a],ax
+     sti
+     cld
+     call fs_init
+@@ -53,6 +57,13 @@
+     mov byte ptr [console_handles_ready], 1
+     call disk_init_links
+     call config_initialize
++    call buffer_pool_initialize
++    jnc buffer_pool_ready
++    mov dx,offset memory_failure
++    mov ah,9
++    int 0x21
++    jmp memory_halt
++buffer_pool_ready:
+     call calendar_initialize
+     call shell_process_initialize
+     # RTC supplies the boot date; discard any pre-boot midnight indication.
+@@ -64,116 +75,33 @@
+     mov dx, offset ready
+     mov ah, 9
+     int 0x21
+-shell:
+-    mov al, byte ptr [current_drive]
+-    add al, 'A'
+-    mov byte ptr [prompt], al
+-    mov dx, offset prompt
+-    mov ah, 9
++primary_shell:
++    push cs
++    pop ds
++    push cs
++    pop es
++    mov word ptr [primary_params+4],cs
++    mov dx,offset primary_name
++    mov bx,offset primary_params
++    mov ax,0x4b00
+     int 0x21
+-    mov di, offset line
+-    xor cx, cx
+-read_key:
+-    xor ah, ah
+-    int 0x16
+-    cmp al, 13
+-    je command
+-    cmp al, 8
+-    je backspace
+-    cmp al, 32
+-    jb read_key
+-    cmp al, 126
+-    ja read_key
+-    cmp cx, 79
+-    jae read_key
+-    mov byte ptr [di], al
+-    inc di
+-    inc cx
+-    call putc
+-    jmp read_key
+-backspace:
+-    test cx, cx
+-    jz read_key
+-    dec cx
+-    dec di
+-    call putc
+-    mov al, 32
+-    call putc
+-    mov al, 8
+-    call putc
+-    jmp read_key
+-command:
+-    mov byte ptr [di], 0
+-    mov dx, offset newline
+-    mov ah, 9
++    jc primary_failed
++    # Unexpected termination reloads the boot shell through the system caller.
++    jmp primary_shell
++primary_failed:
++    mov dx,offset primary_error
++    mov ah,9
+     int 0x21
+-    test cx, cx
+-    jz shell
+-    mov si, offset line
+-    mov di, offset ver_cmd
+-    call equal
+-    je version
+-    mov si, offset line
+-    mov di, offset help_cmd
+-    call equal
+-    je help
+-    mov si, offset line
+-    mov di, offset status_cmd
+-    call equal
+-    je status
+-    cmp byte ptr [line+1], ':'
+-    jne shell_program
+-    cmp byte ptr [line+2], 0
+-    jne shell_program
+-    mov dl, byte ptr [line]
+-    and dl, 0xdf
+-    sub dl, 'A'
+-    cmp dl, 1
+-    ja shell_program
+-    mov ah, 0x0e
+-    int 0x21
+-    jmp shell
+-shell_program:
+-    call shell_exec
+-    jnc shell
+-    mov dx, offset unknown
+-    jmp reply
+-status:
+-    mov ah, 0x4d
+-    int 0x21
+-    push ax
+-    mov dx, offset status_text
+-    mov ah, 9
+-    int 0x21
+-    pop ax
+-    call hex_byte
+-    mov dx, offset newline
+-    jmp reply
+-version:
+-    mov dx, offset banner
+-    jmp reply
+-help:
+-    mov dx, offset help_text
+-reply:
+-    mov ah, 9
+-    int 0x21
+-    jmp shell
+-# Compare NUL-terminated ASCII commands case-insensitively.
+-equal:
+-    lodsb
+-    cmp al, 'a'
+-    jb compare
+-    cmp al, 'z'
+-    ja compare
+-    sub al, 32
+-compare:
+-    cmp al, byte ptr [di]
+-    jne compared
+-    inc di
+-    test al, al
+-    jnz equal
+-compared:
+-    ret
++primary_halt:
++    cli
++    hlt
++    jmp primary_halt
++primary_name: .asciz "COMMAND.COM"
++primary_tail: .byte 3
++    .ascii " /P"
++    .byte 13
++primary_params: .word 0,primary_tail,0,0,0,0,0
++primary_error: .asciz "Cannot load COMMAND.COM; boot halted.\r\n$"
+ # Saved INT 21h frame, relative to BP: DI 0, SI 2, BP 4, SP 6,
+ # BX 8, DX 10, CX 12, AX 14, DS 16, ES 18, IP 20, CS 22, FLAGS 24.
+ int21:
+@@ -364,10 +292,21 @@
+     call system_record_error
+     cmp ax,83
+     jne error_trace
++    cmp byte ptr ss:[bp+15],0x3c
++    je error_critical_api
++    cmp byte ptr ss:[bp+15],0x5b
++    je error_critical_api
+     cmp byte ptr ss:[bp+15],0x3f
+     je error_critical_api
+     cmp byte ptr ss:[bp+15],0x40
++    je error_critical_api
++    cmp byte ptr ss:[bp+15],0x68
++    je error_critical_handle
++    cmp byte ptr ss:[bp+15],0x3e
+     jne error_trace
++error_critical_handle:
++    mov ax,6
++    jmp error_trace
+ error_critical_api:
+     mov ax,5
+ error_trace:
+@@ -450,6 +389,9 @@
+ default_interrupt:
+     iret
+ .include "src/critical.inc"
++.include "src/blockcritical.inc"
++.include "src/databuffer.inc"
++.include "src/readrun.inc"
+ hex_byte:
+     push ax
+     mov cl, 4
+@@ -604,7 +546,6 @@
+ 
+ .include "src/memory.inc"
+ .include "src/process.inc"
+-.include "src/shellio.inc"
+ .include "src/exe.inc"
+ .include "src/fs.inc"
+ .include "src/mount.inc"
+@@ -622,6 +563,7 @@
+ .include "src/search.inc"
+ 
+ .include "src/disk.inc"
++.include "src/absolute.inc"
+ 
+ .include "src/path.inc"
+ .include "src/write.inc"
+@@ -695,4 +637,8 @@
+ 
+ .include "src/fcbblock.inc"
+ 
++.include "src/bufferpool.inc"
++
++.include "src/fatqueue.inc"
++
+ kernel_image_end:
+--- a/src/process.inc
++++ b/src/process.inc
+@@ -50,14 +50,12 @@
+     popad
+     ret
+ 
+-.include "src/shellexec.inc"
+-
+ exec_program:
+     mov word ptr [exec_segment], 0
+     mov word ptr [exec_env_segment], 0
+     test al, al
+     jnz exec_bad_function
+-    cmp word ptr [process_depth], 4
++    cmp word ptr [process_depth], 5
+     jae exec_no_memory
+     mov es, word ptr ss:[bp+16]
+     mov si, word ptr ss:[bp+10]
+@@ -384,18 +382,12 @@
+ current_psp: .word 0x0800
+ process_depth: .word 0
+ last_status: .word 0
+-process_frames: .space 32
++process_frames: .space 40
+ exec_segment: .word 0
+ exec_env_segment: .word 0
+ exec_env_source: .word 0
+ exec_tail_source: .long 0
+ exec_fcbs: .space 8
+-shell_implicit_extension: .byte 0
+-shell_suffix: .word 0
+-exec_filename: .space 68
+-exec_tail: .space 128
+-exec_params:
+-    .word 0, exec_tail, 0, 0, 0, 0, 0
+ initial_env:
+     .ascii "PATH=A:\\\0COMSPEC=A:\\COMMAND.COM\0\0"
+     .word 1
+--- /dev/null
++++ b/src/readrun.inc
+@@ -0,0 +1,199 @@
++# SPDX-License-Identifier: GPL-3.0-only
++# Contiguous full-sector data requests; partial edges retain the buffered path.
++read_run_plan:
++    pushad
++    mov word ptr [read_run_count],0
++    mov ax,word ptr [fs_range_left]
++    shr ax,9
++    cmp ax,127
++    jbe read_run_limit_ready
++    mov ax,127
++read_run_limit_ready:
++    mov word ptr [read_run_limit],ax
++    movzx eax,di
++    neg eax
++    add eax,0x10000
++    shr eax,9
++    cmp ax,word ptr [read_run_limit]
++    jae read_run_segment_ready
++    mov word ptr [read_run_limit],ax
++read_run_segment_ready:
++    # ISA DMA cannot cross a physical 64 KiB page even when ES:DI fits.
++    xor eax,eax
++    mov ax,es
++    shl eax,4
++    movzx edx,di
++    add eax,edx
++    and eax,0xffff
++    neg eax
++    add eax,0x10000
++    shr eax,9
++    cmp ax,word ptr [read_run_limit]
++    jae read_run_dma_ready
++    mov word ptr [read_run_limit],ax
++read_run_dma_ready:
++    cmp word ptr [read_run_limit],0
++    je read_run_plan_done
++    mov bx,word ptr [fs_range_cluster_sector]
++    mov ax,si
++    call fs_cluster_lba
++    add ax,bx
++    mov word ptr [read_run_lba],ax
++    cmp byte ptr [fs_drive],2
++    jae read_run_plan_next
++    xor dx,dx
++    mov cx,18
++    div cx
++    mov ax,18
++    sub ax,dx
++    cmp ax,word ptr [read_run_limit]
++    jae read_run_plan_next
++    mov word ptr [read_run_limit],ax
++read_run_plan_next:
++    mov ax,si
++    call fs_cluster_lba
++    add ax,bx
++    mov dx,word ptr [read_run_lba]
++    add dx,word ptr [read_run_count]
++    cmp ax,dx
++    jne read_run_plan_done
++    inc word ptr [read_run_count]
++    mov word ptr [read_run_last_cluster],si
++    mov word ptr [read_run_last_sector],bx
++    mov ax,word ptr [read_run_count]
++    cmp ax,word ptr [read_run_limit]
++    jae read_run_plan_done
++    inc bx
++    cmp bx,word ptr [fs_spc]
++    jb read_run_plan_next
++    xor bx,bx
++    call fs_fat_get
++    cmp ax,2
++    jb read_run_plan_done
++    cmp ax,word ptr [fs_max_cluster]
++    ja read_run_plan_done
++    mov si,ax
++    jmp read_run_plan_next
++read_run_plan_done:
++    popad
++    ret
++
++read_run_transfer:
++    mov byte ptr [read_run_command],2
++    jmp data_run_transfer
++write_run_transfer:
++    mov byte ptr [read_run_command],3
++data_run_transfer:
++    push bx
++    push cx
++    mov bx,di
++read_run_retry:
++    mov ax,word ptr [read_run_lba]
++    mov cx,word ptr [read_run_count]
++    call read_run_bios
++    jnc read_run_accepted
++    cmp byte ptr [read_run_command],3
++    je data_run_write_error
++    call block_read_critical
++    jmp data_run_action
++data_run_write_error:
++    call block_write_critical
++data_run_action:
++    cmp al,1
++    je read_run_retry
++    test al,al
++    jz read_run_accepted
++    pop cx
++    pop bx
++    mov ax,83
++    stc
++    ret
++read_run_accepted:
++    mov ax,word ptr [read_run_count]
++    shl ax,9
++    pop cx
++    pop bx
++    clc
++    ret
++
++# AX=LBA, CX=sector count, ES:BX=destination; preserve all general registers.
++read_run_bios:
++    pushad
++    mov word ptr [fs_io_lba],ax
++    mov byte ptr [fs_io_reload],0
++    mov si,ax
++    mov di,cx
++    cmp byte ptr [fs_drive],2
++    jae read_run_edd
++read_run_chs_retry:
++    mov ax,si
++    xor dx,dx
++    mov cx,18
++    div cx
++    inc dl
++    mov cl,dl
++    xor dx,dx
++    mov bp,2
++    div bp
++    mov ch,al
++    mov dh,dl
++    mov dl,byte ptr [fs_drive]
++    mov ax,di
++    mov ah,byte ptr [read_run_command]
++    int 0x13
++    jnc read_run_bios_ok
++    mov byte ptr [fs_io_status],ah
++    cmp ah,0x80
++    je read_run_bios_bad
++    # Track attempts separately from CHS division scratch registers.
++    inc byte ptr [read_run_attempts]
++    cmp byte ptr [read_run_attempts],3
++    jae read_run_bios_bad
++    xor ax,ax
++    int 0x13
++    jmp read_run_chs_retry
++read_run_edd:
++    mov word ptr [fs_dap+4],bx
++    mov word ptr [fs_dap+6],es
++    mov word ptr [fs_dap+2],cx
++    movzx eax,si
++    add eax,dword ptr [fs_volume_base]
++    jc read_run_edd_address_bad
++    mov dword ptr [fs_dap+8],eax
++    mov dword ptr [fs_dap+12],0
++    mov si,offset fs_dap
++    mov dl,0x80
++    mov ah,0x42
++    cmp byte ptr [read_run_command],3
++    jne data_run_edd_command
++    inc ah
++data_run_edd_command:
++    xor al,al
++    int 0x13
++    jnc read_run_bios_ok
++    mov byte ptr [fs_io_status],ah
++    jmp read_run_bios_bad
++read_run_edd_address_bad:
++    mov byte ptr [fs_io_status],4
++read_run_bios_bad:
++    mov byte ptr [fs_loaded_drive],0xff
++    mov word ptr [fs_cached_lba],0xffff
++    mov byte ptr [read_run_attempts],0
++    popad
++    stc
++    ret
++read_run_bios_ok:
++    mov byte ptr [fs_io_status],0
++    mov word ptr [fs_cached_lba],0xffff
++    mov byte ptr [read_run_attempts],0
++    popad
++    clc
++    ret
++read_run_count: .word 0
++read_run_limit: .word 0
++read_run_lba: .word 0
++read_run_last_cluster: .word 0
++read_run_last_sector: .word 0
++read_run_attempts: .byte 0
++
++read_run_command: .byte 2
+--- a/src/sft.inc
++++ b/src/sft.inc
+@@ -207,6 +207,8 @@
+ 
+ # SI=directory record, DI=private SFT; keep public packed timestamp current.
+ sft_public_time:
++    test byte ptr [di+27],4
++    jnz sft_public_time_pending
+     push eax
+     push bx
+     push es
+@@ -219,6 +221,7 @@
+     pop es
+     pop bx
+     pop eax
++sft_public_time_pending:
+     ret
+ 
+ # Real device headers. AUX/PRN requests explicitly report unsupported command;
+--- a/src/shellio.inc
++++ b/src/shellio.inc
+@@ -29,9 +29,6 @@
+ shell_redirect_restored:
+     ret
+ shell_redirect_parse:
+-.ifdef COMMAND_BUILD
+-    mov word ptr [command_gap_count],0
+-.endif
+     push cs
+     pop es
+     mov byte ptr [shell_input], 0
+@@ -100,14 +97,6 @@
+     je shell_redirect_bad
+     mov byte ptr [bx], 0
+     dec si
+-.ifdef COMMAND_BUILD
+-    push bx
+-    mov bx,word ptr [command_gap_count]
+-    shl bx,1
+-    mov word ptr [command_gaps+bx],di
+-    inc word ptr [command_gap_count]
+-    pop bx
+-.endif
+     mov al, ' '
+     stosb
+     jmp shell_redirect_char
+--- a/src/system.inc
++++ b/src/system.inc
+@@ -147,27 +147,10 @@
+ 
+ system_time_get:
+     mov byte ptr [extended_locus],1
+-    call calendar_read_ticks
+-    movzx eax, cx
+-    shl eax, 16
+-    mov ax, dx
+-    mov ebx, 6553600
+-    mul ebx
+-    mov ebx, 1193180
+-    div ebx
+-    xor edx, edx
+-    mov ebx, 100
+-    div ebx
+-    mov byte ptr ss:[bp+10], dl
+-    xor edx, edx
+-    mov ebx, 60
+-    div ebx
+-    mov byte ptr ss:[bp+11], dl
+-    xor edx, edx
+-    div ebx
+-    mov byte ptr ss:[bp+12], dl
+-    mov byte ptr ss:[bp+13], al
+-    mov byte ptr ss:[bp+14], 0
++    call calendar_get_time
++    mov word ptr ss:[bp+10],dx
++    mov word ptr ss:[bp+12],cx
++    mov byte ptr ss:[bp+14],0
+     jmp restore
+ 
+ system_verify_set:
+@@ -299,6 +282,8 @@
+     mov word ptr [extended_code], ax
+     mov word ptr [extended_class_action], 0x0704  # application/internal, abort
+     mov byte ptr [extended_locus], 1
++    cmp ax,80
++    je system_error_exists
+     cmp ax,83
+     je system_error_critical_fail
+     cmp ax, 2
+@@ -328,6 +313,10 @@
+ system_error_critical_fail:
+     mov word ptr [extended_class_action],0x0d04
+     mov byte ptr [extended_locus],1
++    ret
++system_error_exists:
++    mov word ptr [extended_class_action],0x0c03
++    mov byte ptr [extended_locus],2
+     ret
+ system_error_not_found:
+     mov word ptr [extended_class_action], 0x0803
+--- a/src/write.inc
++++ b/src/write.inc
+@@ -182,6 +182,7 @@
+ 
+ # SI=cluster, AX=new FAT entry; FAT12 preserves its adjacent packed entry.
+ fs_fat_set:
++    call buffer_pool_invalidate_fat_entry
+     push bx
+     push dx
+     push es
+@@ -208,6 +209,7 @@
+     shl bx, 1
+     mov word ptr es:[bx], ax
+ fs_fat_set_done:
++    call buffer_pool_fat_changed
+     pop es
+     pop dx
+     pop bx
+@@ -232,6 +234,89 @@
+ write_fat_done:
+     pop es
+     ret
++write_flush_fat_critical:
++    mov byte ptr [fat_primary_complete],0
++    push es
++    mov es, word ptr [fs_fat_segment]
++    mov ax, 1
++    mov di, 2
++write_fat_copy_critical:
++    cmp di,1
++    jne write_fat_copy_state_ready
++    mov byte ptr [fat_primary_complete],1
++write_fat_copy_state_ready:
++    mov bx, word ptr [fs_fat_offset]
++    mov cx, word ptr [fs_fat_sectors]
++write_fat_sector_critical:
++    call fs_write
++    jnc write_fat_accepted_critical
++    push ax
++    mov ah,0x1b
++    call block_data_critical
++    cmp al,1
++    je write_fat_retry_critical
++    pop ax
++    mov ax,83
++    stc
++    jmp write_fat_done_critical
++write_fat_retry_critical:
++    pop ax
++    jmp write_fat_sector_critical
++write_fat_accepted_critical:
++    inc ax
++    add bx, 512
++    loop write_fat_sector_critical
++    dec di
++    jnz write_fat_copy_critical
++    clc
++write_fat_done_critical:
++    pop es
++    ret
++# Close-time FAT publication attempts each copy even if the other failed.
++write_flush_fat_close:
++    call fq_discard_volume
++    push es
++    push di
++    mov byte ptr [fat_close_failed],0
++    mov es,word ptr [fs_fat_segment]
++    mov ax,1
++    mov di,2
++fat_close_copy:
++    mov bx,word ptr [fs_fat_offset]
++    mov cx,word ptr [fs_fat_sectors]
++fat_close_sector:
++    call fs_write
++    jnc fat_close_accepted
++    push ax
++    mov ah,0x1b
++    call block_data_critical
++    cmp al,1
++    pop ax
++    je fat_close_sector
++    mov byte ptr [fat_close_failed],1
++    # Skip the failed copy's remainder, then attempt the next copy.
++    add ax,cx
++    jmp fat_close_next
++fat_close_accepted:
++    inc ax
++    add bx,512
++    loop fat_close_sector
++fat_close_next:
++    dec di
++    jnz fat_close_copy
++    pop di
++    pop es
++    mov byte ptr [file_fat_dirty],0
++    call disk_invalidate_free
++    cmp byte ptr [fat_close_failed],0
++    jne fat_close_error
++    clc
++    ret
++fat_close_error:
++    mov ax,83
++    stc
++    ret
++fat_close_failed: .byte 0
+ write_cluster_lba: .word 0
+ directory_within_cluster: .word 0
+ write_index: .word 0
+@@ -315,3 +400,5 @@
+     ret
+ directory_growth_tail: .word 0
+ directory_growth_cluster: .word 0
++
++fat_primary_complete: .byte 0

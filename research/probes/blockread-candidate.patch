@@ -1,0 +1,102 @@
+--- src/kernel.s
++++ src/kernel.s
+@@ -450,6 +450,7 @@
+ default_interrupt:
+     iret
+ .include "src/critical.inc"
++.include "src/blockcritical.inc"
+ hex_byte:
+     push ax
+     mov cl, 4
+--- src/fs.inc
++++ src/fs.inc
+@@ -517,8 +517,33 @@
+     cmp ax, word ptr [fs_cached_lba]
+     je fs_range_cached
+     mov word ptr [fs_cached_lba], 0xffff
++fs_range_data_retry:
+     call fs_read
+-    jc fs_range_cache_error
++    jnc fs_range_data_loaded
++    push ax
++    call block_read_critical
++    cmp al,1
++    je fs_range_data_again
++    test al,al
++    jz fs_range_data_ignore
++    pop ax
++    pop di
++    pop es
++    mov ax,83
++    stc
++    ret
++fs_range_data_again:
++    pop ax
++    jmp fs_range_data_retry
++fs_range_data_ignore:
++    pop ax
++    pop di
++    pop es
++    mov ax,word ptr [fs_range_left]
++    add word ptr [fs_range_read],ax
++    mov word ptr [fs_range_left],0
++    jmp fs_range_done
++fs_range_data_loaded:
+     mov word ptr [fs_cached_lba], ax
+ fs_range_cached:
+     clc
+--- /dev/null
++++ src/blockcritical.inc
+@@ -0,0 +1,52 @@
++# SPDX-License-Identifier: GPL-3.0-only
++# Experimental data-read critical path; metadata and writes remain separate work.
++block_read_critical:
++    push bx
++    mov al,12
++    cmp byte ptr [fs_io_status],0x10
++    jne block_not_crc
++    mov al,4
++    jmp block_code_ready
++block_not_crc:
++    cmp byte ptr [fs_io_status],3
++    jne block_not_protected
++    xor al,al
++    jmp block_code_ready
++block_not_protected:
++    cmp byte ptr [fs_io_status],4
++    jne block_not_sector
++    mov al,8
++    jmp block_code_ready
++block_not_sector:
++    cmp byte ptr [fs_io_status],0x80
++    jne block_code_ready
++    mov al,2
++block_code_ready:
++    call system_record_device_error
++    mov byte ptr [extended_locus],2
++    pop bx
++    push word ptr [system_critical_error]
++    pushad
++    push ds
++    push es
++    movzx di,al
++    mov bp,cs
++    mov si,offset disk_header
++    mov ah,0x3e
++    mov al,byte ptr [fs_drive]
++    mov word ptr [system_critical_error],1
++    int 0x24
++    mov bp,sp
++    mov byte ptr ss:[bp+32],al
++    pop es
++    pop ds
++    popad
++    pop word ptr [system_critical_error]
++    cmp al,2
++    jne block_read_action
++    cmp word ptr [process_depth],0
++    je block_read_action
++    mov ax,0x0200
++    jmp terminate_status
++block_read_action:
++    ret

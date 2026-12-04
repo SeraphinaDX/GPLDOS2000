@@ -1,0 +1,24 @@
+{
+  "name": "GPL-DOS 2000 development setup",
+  "status": "initial floppy-to-floppy installer; hard-disk installation incomplete",
+  "compiler_package_sha256": "03e86a7fc631c2e463afd062f65f1ded3c8dd0ea2d49d8827fce186e5e2e3f5d",
+  "runtime_root": "/run/media/britney/fedora/DOS",
+  "disks": [
+    {
+      "name": "setup01.img",
+      "size": 1474560,
+      "sha256": "491b80a74cdd2c84ddb90589e812a393f68fcf70850b006fb17c94022411a2ce"
+    }
+  ],
+  "payload": {
+    "KERNEL.SYS": "14f6d54f45b8198c9786692d71965ae65c7ce8960676876daf7dc4b4c3fecef6",
+    "COMMAND.COM": "b93c9b9ab53a0812544a8deb466c2ebe67aa823f75600dafb684fea77281dae6",
+    "SETUP.EXE": "d34201263038ac26808b4d98ad2a981d452bf05d7ab57f8827ec37c18ba0a073",
+    "FIND.EXE": "51eee16e8ab36b2575ad2a827442dd50de5e5b1b745855ff4503b88112d38cfb",
+    "FC.EXE": "9c2bbb7530b9f390169809fc1ef01f0caf5ace10f1d5346df454472bff9de58d",
+    "README.TXT": "d1683bf3a07e9df599a48c30e1c9e9ff23085c3fec83312e78f758f78ec9d5b8",
+    "LICENSE.TXT": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0"
+  },
+  "diagnostic_package": null,
+  "build": "GNU as/ld kernel and boot; Open Watcom 16-bit C installer; native C89 image builder"
+}

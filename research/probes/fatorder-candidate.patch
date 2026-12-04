@@ -1,0 +1,52 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -1,6 +1,7 @@
+ # SPDX-License-Identifier: GPL-3.0-only
+ # Synchronous file creation/writes on supported media; directory entry identity lives in SFT.
+ file_create:
++    mov byte ptr [fc_pending_fat_fail],0
+     # Exclusive-create capacity failure precedes path resolution on PC DOS.
+     cmp byte ptr ss:[bp+15], 0x5b
+     jne fc_resolve_path
+@@ -73,7 +74,10 @@
+     call fs_fat_set
+     mov byte ptr [file_fat_dirty],1
+     call file_flush_fat
+-    jc error
++    jnc fc_entry_ready
++    cmp ax,83
++    jne error
++    mov byte ptr [fc_pending_fat_fail],1
+     jmp fc_entry_ready
+ fc_new:
+     cmp ax, 2
+@@ -126,6 +130,8 @@
+     pop ax
+     jmp fc_metadata_retry
+ fc_metadata_written:
++    cmp byte ptr [fc_pending_fat_fail],0
++    jne fc_critical_fail
+     mov si, word ptr [fc_old_cluster]
+     call file_free_chain
+     jc error
+@@ -671,11 +677,9 @@
+     push di
+     call write_flush_fat_critical
+     pop di
+-    jc ffl_critical_failure
++    jc ffl_critical_return
+     mov byte ptr [file_fat_dirty], 0
+     call disk_invalidate_free
+-ffl_critical_failure:
+-    jc ffl_critical_return
+ ffl_ok:
+     clc
+ ffl_critical_return:
+@@ -891,6 +895,7 @@
+     mov word ptr ss:[bp+10],ax
+     jmp success
+ 
++fc_pending_fat_fail: .byte 0
+ fc_old_cluster: .word 0
+ fc_index: .word 0
+ ff_next_cluster: .word 0

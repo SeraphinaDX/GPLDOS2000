@@ -1,0 +1,22 @@
+--- a/src/system.inc
++++ b/src/system.inc
+@@ -282,6 +282,8 @@
+     mov word ptr [extended_code], ax
+     mov word ptr [extended_class_action], 0x0704  # application/internal, abort
+     mov byte ptr [extended_locus], 1
++    cmp ax,80
++    je system_error_exists
+     cmp ax,83
+     je system_error_critical_fail
+     cmp ax, 2
+@@ -311,6 +313,10 @@
+ system_error_critical_fail:
+     mov word ptr [extended_class_action],0x0d04
+     mov byte ptr [extended_locus],1
++    ret
++system_error_exists:
++    mov word ptr [extended_class_action],0x0c03
++    mov byte ptr [extended_locus],2
+     ret
+ system_error_not_found:
+     mov word ptr [extended_class_action], 0x0803

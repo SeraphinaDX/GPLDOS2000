@@ -1,0 +1,19 @@
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -5,10 +5,12 @@
+ # change-line checks also invalidate stale media state automatically.
+ fs_reset:
+     call data_buffer_flush
+-    jc error
+-    mov byte ptr [fs_loaded_drive], 0xff
+-    mov word ptr [fs_cached_lba], 0xffff
+-    jmp success
++    # Disk reset preserves caller carry and retains hardware extended state.
++    mov byte ptr [fs_loaded_drive],0xff
++    mov word ptr [fs_cached_lba],0xffff
++    mov byte ptr [extended_locus],1
++    mov byte ptr ss:[bp+14],0xff
++    jmp restore
+ 
+ fs_init:
+     mov byte ptr [current_drive], dl

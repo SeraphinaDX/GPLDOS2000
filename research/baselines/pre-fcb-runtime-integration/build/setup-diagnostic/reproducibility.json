@@ -1,0 +1,7 @@
+{
+  "status": "passed",
+  "setup_image_sha256": "059668777795876819c40c8124da5ea9e9ae61583ed1c95dcc18ea8a3ca3c488",
+  "comparison": "Independent current diagnostic-package setup builds match",
+  "replay_image": "build/setup-diagnostic-nondos-replay/setup01.img",
+  "test_results": "build/setup-diagnostic/test-results.json"
+}

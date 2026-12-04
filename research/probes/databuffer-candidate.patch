@@ -1,0 +1,208 @@
+--- a/src/kernel.s
++++ b/src/kernel.s
+@@ -459,6 +459,7 @@
+     iret
+ .include "src/critical.inc"
+ .include "src/blockcritical.inc"
++.include "src/databuffer.inc"
+ .include "src/readrun.inc"
+ hex_byte:
+     push ax
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -4,6 +4,8 @@
+ # All writes are synchronous. Disk reset discards read caches; PC/AT floppy
+ # change-line checks also invalidate stale media state automatically.
+ fs_reset:
++    call data_buffer_flush
++    jc error
+     mov byte ptr [fs_loaded_drive], 0xff
+     mov word ptr [fs_cached_lba], 0xffff
+     jmp success
+@@ -16,6 +18,21 @@
+ 
+ # AL=DOS drive index; select volume geometry/FAT, preserve registers except AX on error.
+ fs_select_drive:
++    cmp byte ptr [data_buffer_dirty],0
++    je fs_select_buffer_ready
++    cmp al,byte ptr [data_buffer_drive]
++    je fs_select_buffer_ready
++    push ax
++    call data_buffer_flush
++    jc fs_select_buffer_error
++    pop ax
++    jmp fs_select_buffer_ready
++fs_select_buffer_error:
++    pop ax
++    mov ax,83
++    stc
++    ret
++fs_select_buffer_ready:
+     cmp al, byte ptr [fs_drive_count]
+     jae fs_select_invalid
+     call fs_media_check
+@@ -402,6 +419,16 @@
+ 
+ # AX=LBA, ES:BX=destination. Registers preserved; carry reports disk failure.
+ fs_read:
++    cmp byte ptr [data_buffer_dirty],0
++    je fs_read_uncached
++    cmp ax,word ptr [data_buffer_lba]
++    jne fs_read_uncached
++    push ax
++    mov al,byte ptr [fs_drive]
++    cmp al,byte ptr [data_buffer_drive]
++    pop ax
++    je data_buffer_read
++fs_read_uncached:
+     cmp byte ptr [fs_drive], 2
+     jae fs_edd_read
+     mov byte ptr [fs_chs_command], 2
+@@ -523,6 +550,8 @@
+     jne fs_range_small_read
+     cmp word ptr [fs_range_left],512
+     jb fs_range_small_read
++    cmp byte ptr [data_buffer_dirty],0
++    jne fs_range_small_read
+     call read_run_plan
+     cmp word ptr [read_run_count],0
+     je fs_range_small_read
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -384,6 +384,8 @@
+     call read_run_plan
+     cmp word ptr [read_run_count],0
+     je fw_buffered_chunk
++    call data_buffer_flush
++    jc fw_failed
+     call write_run_transfer
+     jc fw_failed
+     mov word ptr [fw_chunk],ax
+@@ -423,6 +425,8 @@
+     pop es
+     mov ax, word ptr [fw_lba]
+     mov bx, offset fs_sector
++    call data_buffer_prepare
++    jc fw_failed
+     call fs_read
+     jc fw_read_failed
+     mov di, offset fs_sector
+@@ -439,6 +443,24 @@
+     rep movsb
+     pop ds
+ fw_write_sector:
++    cmp byte ptr [verify_flag],0
++    jne fw_uncached_write
++    cmp word ptr [fw_chunk],512
++    jae fw_uncached_write
++    mov eax,dword ptr [fw_cursor]
++    cmp eax,dword ptr [fw_requested]
++    jb fw_uncached_write
++    movzx edx,word ptr [fw_chunk]
++    add eax,edx
++    mov di,word ptr [fw_file]
++    cmp eax,dword ptr [di+4]
++    ja fw_uncached_write
++    mov ax,word ptr [fw_lba]
++    call data_buffer_store
++    jmp fw_write_count
++fw_uncached_write:
++    call data_buffer_flush
++    jc fw_failed
+     mov ax, word ptr [fw_lba]
+     mov bx, offset fs_sector
+ fw_data_retry:
+--- a/src/fileclock.inc
++++ b/src/fileclock.inc
+@@ -36,6 +36,8 @@
+     pushad
+     push es
+ file_clock_refresh_retry:
++    call data_buffer_flush
++    jc file_clock_close_error
+     call file_refresh
+     jnc file_clock_refresh_ready
+     cmp ax,30
+--- /dev/null
++++ b/src/databuffer.inc
+@@ -0,0 +1,80 @@
++# SPDX-License-Identifier: GPL-3.0-only
++# Experimental single-sector existing-data writeback cache.
++data_buffer_prepare:
++    cmp byte ptr [data_buffer_dirty],0
++    je data_buffer_ok
++    cmp ax,word ptr [data_buffer_lba]
++    jne data_buffer_flush
++    ret
++
++data_buffer_flush:
++    cmp byte ptr [data_buffer_dirty],0
++    je data_buffer_ok
++    pusha
++    push es
++    push cs
++    pop es
++    mov bx,offset data_buffer_bytes
++    mov ax,word ptr [data_buffer_lba]
++data_buffer_flush_retry:
++    call fs_write
++    jnc data_buffer_flushed
++    push ax
++    call block_write_critical
++    cmp al,1
++    je data_buffer_flush_again
++    test al,al
++    je data_buffer_flush_ignored
++    pop ax
++    mov byte ptr [data_buffer_dirty],0
++    pop es
++    popa
++    mov ax,83
++    stc
++    ret
++data_buffer_flush_again:
++    pop ax
++    jmp data_buffer_flush_retry
++data_buffer_flush_ignored:
++    pop ax
++data_buffer_flushed:
++    mov byte ptr [data_buffer_dirty],0
++    pop es
++    popa
++data_buffer_ok:
++    clc
++    ret
++
++data_buffer_store:
++    pusha
++    push es
++    mov word ptr [data_buffer_lba],ax
++    mov al,byte ptr [fs_drive]
++    mov byte ptr [data_buffer_drive],al
++    push cs
++    pop es
++    mov si,offset fs_sector
++    mov di,offset data_buffer_bytes
++    mov cx,256
++    rep movsw
++    mov byte ptr [data_buffer_dirty],1
++    pop es
++    popa
++    clc
++    ret
++
++data_buffer_read:
++    pusha
++    mov si,offset data_buffer_bytes
++    mov di,bx
++    mov cx,256
++    rep movsw
++    popa
++    clc
++    ret
++
++data_buffer_dirty: .byte 0
++data_buffer_drive: .byte 0
++data_buffer_lba: .word 0
++.align 2
++data_buffer_bytes: .space 512

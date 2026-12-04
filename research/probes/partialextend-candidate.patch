@@ -1,0 +1,42 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -453,11 +453,6 @@
+     mov eax,dword ptr [fw_cursor]
+     cmp eax,dword ptr [fw_requested]
+     jb fw_uncached_write
+-    movzx edx,word ptr [fw_chunk]
+-    add eax,edx
+-    mov di,word ptr [fw_file]
+-    cmp eax,dword ptr [di+4]
+-    ja fw_uncached_write
+     mov ax,word ptr [fw_lba]
+     call data_buffer_store
+     jmp fw_write_count
+@@ -522,6 +517,17 @@
+     movzx eax, word ptr [fw_done]
+     add dword ptr [di+8], eax
+     or byte ptr [di+20], 0x20
++    test byte ptr [di+27],8
++    jnz fw_defer_publication
++    cmp byte ptr [data_buffer_dirty],0
++    je fw_flush_publication
++    mov eax,dword ptr [di+4]
++    cmp eax,dword ptr [fw_original_size]
++    jne fw_defer_publication
++    mov ax,word ptr [di+2]
++    cmp ax,word ptr [fw_original_cluster]
++    jne fw_defer_publication
++fw_flush_publication:
+     call file_flush_fat
+     jc fw_finish_error
+     cmp byte ptr [di+28],0
+@@ -533,6 +539,9 @@
+     cmp ax,word ptr [fw_original_cluster]
+     jne fw_publish_now
+     or byte ptr [di+27],2
++    jmp fw_publication_ready
++fw_defer_publication:
++    or byte ptr [di+27],10
+     jmp fw_publication_ready
+ fw_publish_now:
+     call file_publish

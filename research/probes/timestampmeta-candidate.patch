@@ -1,0 +1,32 @@
+--- src/fwrite.inc
++++ src/fwrite.inc
+@@ -786,7 +786,8 @@
+     call fs_write
+     jc write_io_error
+     call sft_public_time
+-    mov byte ptr [di+27], 0
++    # Explicit time replaces automatic stamping, not pending attributes.
++    and byte ptr [di+27],0xfe
+     jmp success
+ file_datetime_get:
+     call sft_public_time
+--- src/fileclock.inc
++++ src/fileclock.inc
+@@ -38,7 +38,17 @@
+     push es
+     call file_refresh
+     jc file_clock_close_error
++    test byte ptr [di+27],1
++    jz file_clock_explicit_time
+     call file_clock_stamp
++    jmp file_clock_time_ready
++file_clock_explicit_time:
++    # Refresh supplied the directory record containing the explicit time.
++    mov si,word ptr [di+18]
++    add si,offset fs_sector
++    mov cx,word ptr [si+22]
++    mov dx,word ptr [si+24]
++file_clock_time_ready:
+     push cx
+     push dx
+     push cs

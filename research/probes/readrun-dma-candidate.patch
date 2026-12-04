@@ -1,0 +1,31 @@
+--- src/readrun.inc
++++ src/readrun.inc
+@@ -18,6 +18,20 @@
+     jae read_run_segment_ready
+     mov word ptr [read_run_limit],ax
+ read_run_segment_ready:
++    # ISA DMA cannot cross a physical 64 KiB page even when ES:DI fits.
++    xor eax,eax
++    mov ax,es
++    shl eax,4
++    movzx edx,di
++    add eax,edx
++    and eax,0xffff
++    neg eax
++    add eax,0x10000
++    shr eax,9
++    cmp ax,word ptr [read_run_limit]
++    jae read_run_dma_ready
++    mov word ptr [read_run_limit],ax
++read_run_dma_ready:
+     cmp word ptr [read_run_limit],0
+     je read_run_plan_done
+     mov bx,word ptr [fs_range_cluster_sector]
+@@ -96,7 +110,6 @@
+     pushad
+     mov si,ax
+     mov di,cx
+-    mov bp,3
+     cmp byte ptr [fs_drive],2
+     jae read_run_edd
+ read_run_chs_retry:

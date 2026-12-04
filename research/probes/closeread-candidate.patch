@@ -1,0 +1,49 @@
+--- src/blockcritical.inc
++++ src/blockcritical.inc
+@@ -5,6 +5,12 @@
+     jmp block_data_critical
+ block_write_critical:
+     mov ah,0x3f
++    jmp block_data_critical
++block_directory_read_critical:
++    cmp ax,word ptr [fs_data_start]
++    mov ah,0x1c
++    jb block_data_critical
++    mov ah,0x1e
+     jmp block_data_critical
+ block_directory_write_critical:
+     # AX is the directory-entry sector: fixed root or a data-area directory.
+--- src/fileclock.inc
++++ src/fileclock.inc
+@@ -36,8 +36,18 @@
+     je file_clock_no_change
+     pushad
+     push es
++file_clock_refresh_retry:
+     call file_refresh
+-    jc file_clock_close_error
++    jnc file_clock_refresh_ready
++    cmp ax,30
++    jne file_clock_close_error
++    mov ax,word ptr [di+16]
++    call block_directory_read_critical
++    cmp al,1
++    je file_clock_refresh_retry
++    mov ax,83
++    jmp file_clock_close_error
++file_clock_refresh_ready:
+     test byte ptr [di+27],1
+     jz file_clock_explicit_time
+     call file_clock_stamp
+@@ -106,7 +116,10 @@
+     clc
+     ret
+ file_clock_read_error:
+-    mov ax, 30
++    call block_directory_read_critical
++    cmp al,1
++    je file_clock_time_ready
++    mov ax,83
+     jmp file_clock_close_error
+ file_clock_write_error:
+     call file_write_error_code

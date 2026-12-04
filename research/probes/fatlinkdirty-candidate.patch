@@ -1,0 +1,11 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -618,6 +618,8 @@
+     push ax
+     mov si, word ptr [fw_previous_cluster]
+     call fs_fat_set
++    # Allocation may have flushed its EOF before this final chain link.
++    mov byte ptr [file_fat_dirty],1
+     pop ax
+     mov si, ax
+     jmp fws_advance

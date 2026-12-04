@@ -1,0 +1,40 @@
+--- a/src/fileclock.inc
++++ b/src/fileclock.inc
+@@ -38,7 +38,21 @@
+     mov byte ptr [file_clock_fat_failed],0
+ file_clock_refresh_retry:
+     call data_buffer_flush
+-    jc file_clock_close_error
++    jnc file_clock_data_ready
++    # A truncated file still publishes both FAT copies and its directory
++    # after a failed cached-data write, retaining the first failure.
++    test byte ptr [di+27],8
++    jz file_clock_close_error
++    mov byte ptr [file_clock_fat_failed],1
++file_clock_data_ready:
++    test byte ptr [di+27],8
++    jz file_clock_fat_ready
++    cmp byte ptr [file_fat_dirty],0
++    je file_clock_fat_ready
++    call write_flush_fat_close
++    jnc file_clock_fat_ready
++    mov byte ptr [file_clock_fat_failed],1
++file_clock_fat_ready:
+     push dword ptr [di+4]
+     push word ptr [di+2]
+     call file_refresh
+@@ -54,14 +68,6 @@
+     mov ax,83
+     jmp file_clock_close_error
+ file_clock_refresh_ready:
+-    test byte ptr [di+27],8
+-    jz file_clock_fat_ready
+-    cmp byte ptr [file_fat_dirty],0
+-    je file_clock_fat_ready
+-    call write_flush_fat_close
+-    jnc file_clock_fat_ready
+-    mov byte ptr [file_clock_fat_failed],1
+-file_clock_fat_ready:
+     test byte ptr [di+27],1
+     jz file_clock_explicit_time
+     call file_clock_stamp

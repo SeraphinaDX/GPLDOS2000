@@ -1,0 +1,94 @@
+--- src/system.inc
++++ src/system.inc
+@@ -147,27 +147,10 @@
+ 
+ system_time_get:
+     mov byte ptr [extended_locus],1
+-    call calendar_read_ticks
+-    movzx eax, cx
+-    shl eax, 16
+-    mov ax, dx
+-    mov ebx, 6553600
+-    mul ebx
+-    mov ebx, 1193180
+-    div ebx
+-    xor edx, edx
+-    mov ebx, 100
+-    div ebx
+-    mov byte ptr ss:[bp+10], dl
+-    xor edx, edx
+-    mov ebx, 60
+-    div ebx
+-    mov byte ptr ss:[bp+11], dl
+-    xor edx, edx
+-    div ebx
+-    mov byte ptr ss:[bp+12], dl
+-    mov byte ptr ss:[bp+13], al
+-    mov byte ptr ss:[bp+14], 0
++    call calendar_get_time
++    mov word ptr ss:[bp+10],dx
++    mov word ptr ss:[bp+12],cx
++    mov byte ptr ss:[bp+14],0
+     jmp restore
+ 
+ system_verify_set:
+--- src/calendar.inc
++++ src/calendar.inc
+@@ -186,3 +186,32 @@
+ calendar_month_day: .word 0x0101
+ calendar_ready: .byte 0
+ calendar_lengths: .byte 31,28,31,30,31,30,31,31,30,31,30,31
++
++# Internal clock snapshot, CH/CL=hour/minute, DH/DL=second/hundredth.
++# No public DOS call: internal metadata stamping preserves error context.
++calendar_get_time:
++    call calendar_read_ticks
++    movzx eax,cx
++    shl eax,16
++    mov ax,dx
++    mov ebx,6553600
++    mul ebx
++    mov ebx,1193180
++    div ebx
++    xor edx,edx
++    mov ebx,100
++    div ebx
++    push dx
++    xor edx,edx
++    mov ebx,60
++    div ebx
++    push dx
++    xor edx,edx
++    div ebx
++    mov cl,dl
++    mov ch,al
++    pop dx
++    mov dh,dl
++    pop ax
++    mov dl,al
++    ret
+--- src/fileclock.inc
++++ src/fileclock.inc
+@@ -2,8 +2,7 @@
+ # Return packed FAT time/date in CX/DX, preserving other registers.
+ file_clock_stamp:
+     pushad
+-    mov ah, 0x2c
+-    int 0x21
++    call calendar_get_time
+     movzx ax, ch
+     shl ax, 11
+     movzx bx, cl
+@@ -13,9 +12,9 @@
+     shr bx, 1
+     or ax, bx
+     mov word ptr [file_clock_time], ax
+-    mov ah, 0x2a
+-    int 0x21
+-    sub cx, 1980
++    mov cx,word ptr [calendar_year]
++    mov dx,word ptr [calendar_month_day]
++    sub cx,1980
+     shl cx, 9
+     movzx ax, dh
+     shl ax, 5

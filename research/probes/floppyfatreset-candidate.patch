@@ -1,0 +1,28 @@
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -9,6 +9,25 @@
+     je fs_reset_fat_ready
+     call write_flush_fat_close
+ fs_reset_fat_ready:
++    # Reset publishes pending FAT changes on inactive floppies too.
++    movzx si,byte ptr [fs_drive]
++    cmp si,2
++    jae fs_reset_inactive_start
++    mov byte ptr [fs_floppy_fat_dirty+si],0
++fs_reset_inactive_start:
++    xor si,si
++fs_reset_inactive_next:
++    cmp byte ptr [fs_floppy_fat_dirty+si],0
++    je fs_reset_inactive_advance
++    mov ax,si
++    call fs_select_drive
++    jc fs_reset_inactive_advance
++    call write_flush_fat_close
++    mov byte ptr [fs_floppy_fat_dirty+si],0
++fs_reset_inactive_advance:
++    inc si
++    cmp si,2
++    jb fs_reset_inactive_next
+     # Disk reset preserves caller carry and retains hardware extended state.
+     mov byte ptr [fs_loaded_drive],0xff
+     mov word ptr [fs_cached_lba],0xffff

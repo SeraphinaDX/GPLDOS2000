@@ -1,0 +1,55 @@
+--- a/src/blockcritical.inc
++++ b/src/blockcritical.inc
+@@ -32,6 +32,7 @@
+     pop bx
+     jmp block_data_critical
+ block_data_critical:
++    inc word ptr [block_critical_serial]
+     push bx
+     mov al,12
+     cmp byte ptr [fs_io_status],0x10
+@@ -92,3 +93,5 @@
+     jmp terminate_status
+ block_read_action:
+     ret
++
++block_critical_serial: .word 0
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -314,6 +314,8 @@
+     ret
+ 
+ file_disk_write:
++    mov ax,word ptr [block_critical_serial]
++    mov word ptr [fw_critical_serial],ax
+     call file_check_buffer
+     jc error
+     call file_refresh
+@@ -558,6 +560,11 @@
+     mov ax, word ptr [fw_error]
+     test ax, ax
+     jnz error
++    mov ax,word ptr [block_critical_serial]
++    cmp ax,word ptr [fw_critical_serial]
++    je fw_success_locus_ready
++    mov byte ptr [extended_locus],1
++fw_success_locus_ready:
+     mov ax, word ptr [fw_done]
+     mov word ptr ss:[bp+14], ax
+     jmp success
+@@ -1043,3 +1050,5 @@
+ 
+ fw_original_size: .long 0
+ fw_original_cluster: .word 0
++
++fw_critical_serial: .word 0
+--- a/src/fileclock.inc
++++ b/src/fileclock.inc
+@@ -131,6 +131,7 @@
+     pop ax
+     jmp file_clock_metadata_retry
+ file_clock_metadata_done:
++    mov byte ptr [extended_locus],2
+     and byte ptr [di+27],0xf3
+     call sft_public_time
+     cmp word ptr [di], 1

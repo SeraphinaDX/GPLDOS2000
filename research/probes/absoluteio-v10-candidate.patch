@@ -1,0 +1,277 @@
+--- a/src/kernel.s
++++ b/src/kernel.s
+@@ -29,6 +29,10 @@
+     mov word ptr es:[0x92], ax
+     mov word ptr es:[0x6c], offset console_break_notify
+     mov word ptr es:[0x6e], ax
++    mov word ptr es:[0x94],offset absolute_read
++    mov word ptr es:[0x96],ax
++    mov word ptr es:[0x98],offset absolute_write
++    mov word ptr es:[0x9a],ax
+     sti
+     cld
+     call fs_init
+@@ -622,6 +626,7 @@
+ .include "src/search.inc"
+ 
+ .include "src/disk.inc"
++.include "src/absolute.inc"
+ 
+ .include "src/path.inc"
+ .include "src/write.inc"
+--- a/src/absolute.inc
++++ b/src/absolute.inc
+@@ -0,0 +1,220 @@
++# SPDX-License-Identifier: GPL-3.0-only
++# Original absolute-sector ABI candidate. No IBM code is included.
++absolute_read:
++    push ax
++    mov byte ptr cs:[absolute_write_mode],0
++    jmp absolute_entry
++absolute_write:
++    push ax
++    mov byte ptr cs:[absolute_write_mode],1
++absolute_entry:
++    push ds
++    push es
++    pusha
++    mov bp,sp
++    push cs
++    pop ds
++    cld
++    mov ax,word ptr ss:[bp+26]
++    and ax,0xfffe
++    mov word ptr [absolute_flags],ax
++    inc byte ptr [system_indos]
++    sti
++    mov byte ptr [absolute_drive],0
++    mov ax,word ptr ss:[bp+14]
++    cmp al,byte ptr [fs_drive_count]
++    jae absolute_invalid_drive
++    mov byte ptr [absolute_drive],al
++    call fs_select_drive
++    jc absolute_bad_sector
++    # PUSH DS, PUSH ES, PUSHA puts caller DS at18, ES at16.
++    mov ax,word ptr ss:[bp+18]
++    mov es,ax
++    mov bx,word ptr ss:[bp+8]
++    mov ax,word ptr ss:[bp+10]
++    mov word ptr [absolute_lba],ax
++    mov cx,word ptr ss:[bp+12]
++    mov word ptr [absolute_buffer],bx
++    mov word ptr [absolute_buffer+2],es
++    cmp cx,0xffff
++    jne absolute_count
++    cmp bx,0xfff6
++    ja absolute_bad_sector
++    cmp word ptr es:[bx+2],0
++    jne absolute_bad_sector
++    mov ax,word ptr es:[bx]
++    mov word ptr [absolute_lba],ax
++    mov cx,word ptr es:[bx+4]
++    mov ax,word ptr es:[bx+6]
++    mov word ptr [absolute_buffer],ax
++    mov ax,word ptr es:[bx+8]
++    mov word ptr [absolute_buffer+2],ax
++absolute_count:
++    mov word ptr [absolute_left],cx
++    cmp byte ptr [fs_drive],2
++    jae absolute_normalize
++    cmp byte ptr [absolute_write_mode],0
++    je absolute_next
++    cmp byte ptr [verify_flag],0
++    je absolute_next
++absolute_normalize:
++    # Normalize the far buffer so each staged sector can cross its original
++    # offset boundary without REP MOVSW wrapping to the old segment base.
++    mov ax,word ptr [absolute_buffer]
++    mov dx,ax
++    shr dx,4
++    add word ptr [absolute_buffer+2],dx
++    jc absolute_bad_sector
++    and ax,15
++    mov word ptr [absolute_buffer],ax
++absolute_next:
++    mov word ptr [absolute_transfer_count],1
++    cmp word ptr [absolute_left],0
++    je absolute_success
++    mov ax,word ptr [absolute_lba]
++    cmp ax,word ptr [fs_total_sectors]
++    jae absolute_bad_sector
++    les di,dword ptr [absolute_buffer]
++    cmp byte ptr [fs_drive],2
++    jae absolute_staged_sector
++    # Raw floppy requests retain the reference's BIOS DMA-window semantics.
++    # Limit the run by track/count/volume, without splitting a DMA crossing.
++    # Keep verified writes on the existing single-sector verification path.
++    cmp byte ptr [absolute_write_mode],0
++    je absolute_batch_size
++    cmp byte ptr [verify_flag],0
++    jne absolute_staged_sector
++absolute_batch_size:
++    mov ax,128
++absolute_batch_track:
++    mov cx,ax
++    mov ax,word ptr [absolute_lba]
++    xor dx,dx
++    mov bx,18
++    div bx
++    sub bx,dx
++    cmp cx,bx
++    jbe absolute_batch_left
++    mov cx,bx
++absolute_batch_left:
++    cmp cx,word ptr [absolute_left]
++    jbe absolute_batch_volume
++    mov cx,word ptr [absolute_left]
++absolute_batch_volume:
++    mov ax,word ptr [fs_total_sectors]
++    sub ax,word ptr [absolute_lba]
++    cmp cx,ax
++    jbe absolute_batch_ready
++    mov cx,ax
++absolute_batch_ready:
++    mov word ptr [absolute_transfer_count],cx
++    les bx,dword ptr [absolute_buffer]
++    mov ax,word ptr [absolute_lba]
++    mov byte ptr [absolute_io_policy],1
++    cmp byte ptr [absolute_write_mode],0
++    jne absolute_batch_write
++    call fs_read
++    jmp absolute_batch_return
++absolute_batch_write:
++    call fs_write
++absolute_batch_return:
++    mov byte ptr [absolute_io_policy],0
++    jc absolute_io_failed
++    jmp absolute_advance
++absolute_staged_sector:
++    cmp di,0xfe00
++    ja absolute_bad_sector
++    mov ax,word ptr [absolute_lba]
++    cmp byte ptr [absolute_write_mode],0
++    jne absolute_write_sector
++    push cs
++    pop es
++    mov bx,offset fs_sector
++    mov byte ptr [absolute_io_policy],1
++    call fs_read
++    mov byte ptr [absolute_io_policy],0
++    jc absolute_io_failed
++    les di,dword ptr [absolute_buffer]
++    mov si,offset fs_sector
++    mov cx,256
++    rep movsw
++    jmp absolute_advance
++absolute_write_sector:
++    push ds
++    lds si,dword ptr [absolute_buffer]
++    push cs
++    pop es
++    mov di,offset fs_sector
++    mov cx,256
++    rep movsw
++    pop ds
++    mov ax,word ptr [absolute_lba]
++    mov bx,offset fs_sector
++    mov byte ptr [absolute_io_policy],1
++    call fs_write
++    mov byte ptr [absolute_io_policy],0
++    jc absolute_write_failed
++absolute_advance:
++    mov ax,word ptr [absolute_transfer_count]
++    mov dx,ax
++    shl ax,9
++    add word ptr [absolute_buffer],ax
++    jnc absolute_advance_lba
++    add word ptr [absolute_buffer+2],0x1000
++absolute_advance_lba:
++    add word ptr [absolute_lba],dx
++    sub word ptr [absolute_left],dx
++    jmp absolute_next
++absolute_success:
++    xor ax,ax
++    jmp absolute_return
++absolute_invalid_drive:
++    xor ax,ax
++    jmp absolute_error
++absolute_write_failed:
++absolute_io_failed:
++    mov ax,0x0300
++    cmp byte ptr [fs_io_status],3
++    je absolute_error
++    mov ax,0x1004
++    cmp byte ptr [fs_io_status],0x10
++    je absolute_error
++    mov ax,0x020c
++    cmp byte ptr [fs_io_status],0x20
++    je absolute_error
++    mov ax,0x8002
++    cmp byte ptr [fs_io_status],0x80
++    je absolute_error
++absolute_bad_sector:
++    mov ax,0x0408
++absolute_error:
++    or word ptr [absolute_flags],1
++absolute_return:
++    mov word ptr ss:[bp+14],ax
++    mov word ptr ss:[bp+20],ax
++    mov byte ptr [fs_loaded_drive],0xff
++    mov word ptr [fs_cached_lba],0xffff
++    # The measured common exit decrements InDOS before returning. Preserve
++    # its arithmetic flags while retaining the separate I/O carry result.
++    dec byte ptr [system_indos]
++    pushf
++    pop dx
++    and dx,0x08d4
++    and word ptr [absolute_flags],0xf72b
++    or word ptr [absolute_flags],dx
++    popa
++    pop es
++    pop ds
++    pop ax
++    push word ptr cs:[absolute_flags]
++    popf
++    # RETF consumes IP:CS while leaving the original interrupt flags word.
++    retf
++absolute_flags: .word 0
++absolute_io_policy: .byte 0
++absolute_write_mode: .byte 0
++absolute_drive: .byte 0
++absolute_lba: .word 0
++absolute_transfer_count: .word 1
++absolute_left: .word 0
++absolute_buffer: .long 0
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -399,6 +399,9 @@
+     pusha
+     mov si, ax
+     mov bp, 3
++    cmp byte ptr [absolute_io_policy],0
++    je fs_read_retry
++    mov bp,5
+ fs_read_retry:
+     mov ax, si
+     xor dx, dx
+@@ -414,11 +417,20 @@
+     mov dl, byte ptr [fs_drive]
+     mov ah, byte ptr [fs_chs_command]
+     mov al, 1
++    cmp byte ptr [absolute_io_policy],0
++    je fs_chs_issue
++    mov al,byte ptr [absolute_transfer_count]
++fs_chs_issue:
+     int 0x13
+     jnc fs_read_ok
+     mov byte ptr [fs_io_status], ah
+     cmp ah, 3
+     je fs_chs_failed
++    cmp byte ptr [absolute_io_policy],0
++    je fs_chs_reset_retry
++    cmp ah,0x80
++    je fs_chs_failed
++fs_chs_reset_retry:
+     xor ax, ax
+     int 0x13
+     dec bp

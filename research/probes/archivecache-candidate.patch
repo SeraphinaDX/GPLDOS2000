@@ -1,0 +1,12 @@
+--- src/fwrite.inc
++++ src/fwrite.inc
+@@ -214,7 +214,8 @@
+     mov al, byte ptr [si+11]
+     test byte ptr [di+27],2
+     jz fr_archive_ready
+-    or al,0x20
++    # Pending publication retains the SFT's complete cached attributes.
++    mov al,byte ptr [di+20]
+ fr_archive_ready:
+     mov byte ptr [di+20],al
+     call sft_public_time

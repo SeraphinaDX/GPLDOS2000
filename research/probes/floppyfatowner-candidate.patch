@@ -1,0 +1,74 @@
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -41,6 +41,17 @@
+ fs_select_buffer_ready:
+     cmp al, byte ptr [fs_drive_count]
+     jae fs_select_invalid
++    # Keep each floppy's deferred FAT state with its own cached bytes.
++    push bx
++    movzx bx,byte ptr [fs_drive]
++    cmp bx,2
++    jae fs_owner_saved
++    push ax
++    mov al,byte ptr [file_fat_dirty]
++    mov byte ptr [fs_floppy_fat_dirty+bx],al
++    pop ax
++fs_owner_saved:
++    pop bx
+     call fs_media_check
+     cmp al, byte ptr [fs_loaded_drive]
+     je fs_select_ready
+@@ -88,6 +99,14 @@
+     call fs_mount_validate
+     jc fs_select_io
+ fs_select_fat:
++    movzx bx,byte ptr [fs_drive]
++    cmp bx,2
++    jae fs_select_fat_read
++    cmp byte ptr [fs_floppy_fat_dirty+bx],0
++    je fs_select_fat_read
++    mov byte ptr [file_fat_dirty],1
++    jmp fs_select_fat_loaded
++fs_select_fat_read:
+     mov ax, 1
+     mov bx, word ptr [fs_fat_offset]
+     mov es, word ptr [fs_fat_segment]
+@@ -106,6 +125,7 @@
+     add bx, 512
+     dec di
+     jnz fs_init_next
++fs_select_fat_loaded:
+     mov al, byte ptr [fs_drive]
+     mov byte ptr [fs_loaded_drive],al
+     mov byte ptr [fs_reload_active],0
+@@ -716,6 +736,10 @@
+     mov word ptr [fs_fat_sectors], 9
+     mov byte ptr [fs_fat_bits], 12
+     mov word ptr [fs_fat_offset], offset fs_fat
++    cmp byte ptr [fs_drive],1
++    jne fs_floppy_fat_selected
++    mov word ptr [fs_fat_offset],offset fs_floppy_b_fat
++fs_floppy_fat_selected:
+     push ax
+     mov ax, cs
+     mov word ptr [fs_fat_segment], ax
+@@ -927,3 +951,7 @@
+ fs_bpb_invalid:
+     stc
+     ret
++
++fs_floppy_fat_dirty: .space 2
++.align 2
++fs_floppy_b_fat: .space 4608
+--- a/src/fileclock.inc
++++ b/src/fileclock.inc
+@@ -45,6 +45,9 @@
+     jz file_clock_close_error
+     mov byte ptr [file_clock_fat_failed],1
+ file_clock_data_ready:
++    mov al,byte ptr [di+14]
++    call fs_select_drive
++    jc file_clock_close_error
+     test byte ptr [di+27],8
+     jz file_clock_fat_ready
+     cmp byte ptr [file_fat_dirty],0

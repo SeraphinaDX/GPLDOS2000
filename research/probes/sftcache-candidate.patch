@@ -1,0 +1,11 @@
+--- src/fwrite.inc
++++ src/fwrite.inc
+@@ -218,7 +218,7 @@
+     mov al,byte ptr [di+20]
+ fr_archive_ready:
+     mov byte ptr [di+20],al
+-    call sft_public_time
++    # Open-file timestamps stay authoritative until an explicit update/commit.
+     clc
+     jmp fr_return
+ fr_pending_fcb:

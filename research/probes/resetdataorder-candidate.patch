@@ -1,0 +1,69 @@
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -4,8 +4,17 @@
+ # All writes are synchronous. Disk reset discards read caches; PC/AT floppy
+ # change-line checks also invalidate stale media state automatically.
+ fs_reset:
++    call fs_save_fat_owner
++    cmp byte ptr [data_buffer_dirty],0
++    je fs_reset_data_ready
++    mov al,byte ptr [fs_floppy_first_dirty]
++    cmp al,2
++    jae fs_reset_flush_data
++    cmp al,byte ptr [data_buffer_drive]
++    jne fs_reset_data_ready
++fs_reset_flush_data:
+     call data_buffer_flush
+-    call fs_save_fat_owner
++fs_reset_data_ready:
+     cmp byte ptr [fs_drive],2
+     jb fs_reset_inactive_start
+     cmp byte ptr [file_fat_dirty],0
+@@ -23,8 +32,15 @@
+     movzx bx,al
+     cmp byte ptr [fs_floppy_fat_dirty+bx],0
+     je fs_reset_inactive_advance
+-    call fs_select_drive
++    call fs_reset_select_drive
+     jc fs_reset_inactive_advance
++    cmp byte ptr [data_buffer_dirty],0
++    je fs_reset_volume_data_ready
++    mov al,byte ptr [data_buffer_drive]
++    cmp al,byte ptr [fs_drive]
++    jne fs_reset_volume_data_ready
++    call data_buffer_flush
++fs_reset_volume_data_ready:
+     call write_flush_fat_close
+     movzx bx,byte ptr [fs_drive]
+     mov byte ptr [fs_floppy_fat_dirty+bx],0
+@@ -34,6 +50,13 @@
+     jb fs_reset_inactive_next
+     mov byte ptr [fs_floppy_first_dirty],0xff
+ fs_reset_inactive_done:
++    cmp byte ptr [data_buffer_dirty],0
++    je fs_reset_data_done
++    mov al,byte ptr [data_buffer_drive]
++    call fs_reset_select_drive
++    jc fs_reset_data_done
++    call data_buffer_flush
++fs_reset_data_done:
+     # Disk reset preserves caller carry and retains hardware extended state.
+     mov byte ptr [fs_loaded_drive],0xff
+     mov word ptr [fs_cached_lba],0xffff
+@@ -1000,3 +1023,16 @@
+     ret
+ fs_floppy_first_dirty: .byte 0xff
+ fs_reset_first_drive: .byte 0
++
++# Reset traverses pending volumes in order. Selecting an older volume must
++# not prematurely flush the cached data belonging to a later volume.
++fs_reset_select_drive:
++    push bx
++    mov bl,byte ptr [data_buffer_dirty]
++    mov byte ptr [data_buffer_dirty],0
++    push bx
++    call fs_select_drive
++    pop bx
++    mov byte ptr [data_buffer_dirty],bl
++    pop bx
++    ret

@@ -1,0 +1,101 @@
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -5,29 +5,35 @@
+ # change-line checks also invalidate stale media state automatically.
+ fs_reset:
+     call data_buffer_flush
++    call fs_save_fat_owner
++    cmp byte ptr [fs_drive],2
++    jb fs_reset_inactive_start
+     cmp byte ptr [file_fat_dirty],0
+-    je fs_reset_fat_ready
++    je fs_reset_inactive_start
+     call write_flush_fat_close
+-fs_reset_fat_ready:
+-    # Reset publishes pending FAT changes on inactive floppies too.
+-    movzx si,byte ptr [fs_drive]
+-    cmp si,2
+-    jae fs_reset_inactive_start
+-    mov byte ptr [fs_floppy_fat_dirty+si],0
+ fs_reset_inactive_start:
++    mov al,byte ptr [fs_floppy_first_dirty]
++    cmp al,2
++    jae fs_reset_inactive_done
++    mov byte ptr [fs_reset_first_drive],al
+     xor si,si
+ fs_reset_inactive_next:
+-    cmp byte ptr [fs_floppy_fat_dirty+si],0
++    mov ax,si
++    xor al,byte ptr [fs_reset_first_drive]
++    movzx bx,al
++    cmp byte ptr [fs_floppy_fat_dirty+bx],0
+     je fs_reset_inactive_advance
+-    mov ax,si
+     call fs_select_drive
+     jc fs_reset_inactive_advance
+     call write_flush_fat_close
+-    mov byte ptr [fs_floppy_fat_dirty+si],0
++    movzx bx,byte ptr [fs_drive]
++    mov byte ptr [fs_floppy_fat_dirty+bx],0
+ fs_reset_inactive_advance:
+     inc si
+     cmp si,2
+     jb fs_reset_inactive_next
++    mov byte ptr [fs_floppy_first_dirty],0xff
++fs_reset_inactive_done:
+     # Disk reset preserves caller carry and retains hardware extended state.
+     mov byte ptr [fs_loaded_drive],0xff
+     mov word ptr [fs_cached_lba],0xffff
+@@ -60,17 +66,7 @@
+ fs_select_buffer_ready:
+     cmp al, byte ptr [fs_drive_count]
+     jae fs_select_invalid
+-    # Keep each floppy's deferred FAT state with its own cached bytes.
+-    push bx
+-    movzx bx,byte ptr [fs_drive]
+-    cmp bx,2
+-    jae fs_owner_saved
+-    push ax
+-    mov al,byte ptr [file_fat_dirty]
+-    mov byte ptr [fs_floppy_fat_dirty+bx],al
+-    pop ax
+-fs_owner_saved:
+-    pop bx
++    call fs_save_fat_owner
+     call fs_media_check
+     cmp al, byte ptr [fs_loaded_drive]
+     je fs_select_ready
+@@ -974,3 +970,33 @@
+ fs_floppy_fat_dirty: .space 2
+ .align 2
+ fs_floppy_b_fat: .space 4608
++
++# Remember the first pending floppy, independently of the currently selected one.
++fs_save_fat_owner:
++    push ax
++    push bx
++    movzx bx,byte ptr [fs_drive]
++    cmp bx,2
++    jae fs_save_owner_done
++    mov al,byte ptr [file_fat_dirty]
++    mov byte ptr [fs_floppy_fat_dirty+bx],al
++    test al,al
++    jz fs_save_owner_clean
++    cmp byte ptr [fs_floppy_first_dirty],0xff
++    jne fs_save_owner_done
++    mov byte ptr [fs_floppy_first_dirty],bl
++    jmp fs_save_owner_done
++fs_save_owner_clean:
++    cmp bl,byte ptr [fs_floppy_first_dirty]
++    jne fs_save_owner_done
++    xor bx,1
++    mov byte ptr [fs_floppy_first_dirty],0xff
++    cmp byte ptr [fs_floppy_fat_dirty+bx],0
++    je fs_save_owner_done
++    mov byte ptr [fs_floppy_first_dirty],bl
++fs_save_owner_done:
++    pop bx
++    pop ax
++    ret
++fs_floppy_first_dirty: .byte 0xff
++fs_reset_first_drive: .byte 0

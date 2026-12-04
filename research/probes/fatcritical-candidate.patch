@@ -1,0 +1,76 @@
+--- a/src/write.inc
++++ b/src/write.inc
+@@ -230,6 +230,39 @@
+     jnz write_fat_copy
+     clc
+ write_fat_done:
++    pop es
++    ret
++write_flush_fat_critical:
++    push es
++    mov es, word ptr [fs_fat_segment]
++    mov ax, 1
++    mov di, 2
++write_fat_copy_critical:
++    mov bx, word ptr [fs_fat_offset]
++    mov cx, word ptr [fs_fat_sectors]
++write_fat_sector_critical:
++    call fs_write
++    jnc write_fat_accepted_critical
++    push ax
++    mov ah,0x1b
++    call block_data_critical
++    cmp al,1
++    je write_fat_retry_critical
++    pop ax
++    mov ax,83
++    stc
++    jmp write_fat_done_critical
++write_fat_retry_critical:
++    pop ax
++    jmp write_fat_sector_critical
++write_fat_accepted_critical:
++    inc ax
++    add bx, 512
++    loop write_fat_sector_critical
++    dec di
++    jnz write_fat_copy_critical
++    clc
++write_fat_done_critical:
+     pop es
+     ret
+ write_cluster_lba: .word 0
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -669,13 +669,16 @@
+     cmp byte ptr [file_fat_dirty], 0
+     je ffl_ok
+     push di
+-    call write_flush_fat
++    call write_flush_fat_critical
+     pop di
+-    jc file_fault_write
++    jc ffl_critical_failure
+     mov byte ptr [file_fat_dirty], 0
+     call disk_invalidate_free
++ffl_critical_failure:
++    jc ffl_critical_return
+ ffl_ok:
+     clc
++ffl_critical_return:
+     ret
+ 
+ # DI=SFT, persist metadata (data and FAT are already durable).
+--- a/src/kernel.s
++++ b/src/kernel.s
+@@ -364,6 +364,10 @@
+     call system_record_error
+     cmp ax,83
+     jne error_trace
++    cmp byte ptr ss:[bp+15],0x3c
++    je error_critical_api
++    cmp byte ptr ss:[bp+15],0x5b
++    je error_critical_api
+     cmp byte ptr ss:[bp+15],0x3f
+     je error_critical_api
+     cmp byte ptr ss:[bp+15],0x40

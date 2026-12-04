@@ -1,0 +1,25 @@
+{
+  "scope": "Original FORMAT-capable implementation; integrated into main after85-command regression and byte-identity checks",
+  "files": {
+    "deviceparams.inc": {
+      "base_sha256": "2c28a0fa06504f42eab888383f11a39ef12220cab6a14b722943117023f6143b",
+      "candidate_sha256": "67c7a960531bd3a8fb5e318acd5fa6678c281cbd71d7377f18122624eae0100e"
+    },
+    "disk.inc": {
+      "base_sha256": "4cb1efab7e218778611293b7c80811349b1e1e0a6b9c509f568326bcf98b3e21",
+      "candidate_sha256": "366745ef3d93aea1a7e294d218314b75f707018d8389f295e0d5a7c0c660b2df"
+    },
+    "ebr.inc": {
+      "base_sha256": "95af681d101c890801d9f30f8063ab7c850aaf6f9657e183e8ac9cbf445e8788",
+      "candidate_sha256": "86dfafd94ea404b2c203bdb02be7a3e20628e3e45e0dac87ed350234f01f00f8"
+    },
+    "fs.inc": {
+      "base_sha256": "d3c30b4915a2a07da527788b8fceb275795fdf87e6903d8d94dfc806a5554255",
+      "candidate_sha256": "3d74045a6fda29385dcc36c9513274e3485941ef87ba33cf7eea63dc6f2440d4"
+    }
+  },
+  "kernel_sha256": "8106ada16e3996b999f391120e5f87750db9a06502e7700270e7fb37dafacdbc",
+  "patch_sha256": "e9da5c6a32b461312fdf54097569f8cb8243aa62d045dd6977a593b922b44db0",
+  "integrated_to_main": true,
+  "full_regression": "build/diagnostic-full-regression.json"
+}

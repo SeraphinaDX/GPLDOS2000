@@ -1,0 +1,42 @@
+--- a/src/bufferpool.inc
++++ b/src/bufferpool.inc
+@@ -93,7 +93,7 @@
+     call buffer_pool_locate
+     mov es,word ptr [buffer_pool_segment]
+     cmp bx,0xffff
+-    jne buffer_pool_save_entry
++    jne buffer_pool_save_new
+     xor bx,bx
+     mov cx,word ptr [config_buffers_setting]
+ buffer_pool_find_free:
+@@ -270,3 +270,20 @@
+     pop ax
+     ret
+ buffer_pool_serial: .long 0
++
++# Read hits promote an entry just as write hits do. Internal serials implement
++# access recency without reproducing the reference's linked-list representation.
++buffer_pool_promote:
++    pushad
++    push es
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_promote_done
++    mov es,word ptr [buffer_pool_segment]
++    mov edx,dword ptr [buffer_pool_serial]
++    inc dword ptr [buffer_pool_serial]
++    mov dword ptr es:[bx+8],edx
++buffer_pool_promote_done:
++    pop es
++    popad
++    ret
+--- a/src/databuffer.inc
++++ b/src/databuffer.inc
+@@ -141,6 +141,7 @@
+ 
+ data_buffer_read:
+     call buffer_pool_restore
++    call buffer_pool_promote
+     pusha
+     mov si,offset data_buffer_bytes
+     mov di,bx

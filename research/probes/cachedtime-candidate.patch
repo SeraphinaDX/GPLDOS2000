@@ -1,0 +1,12 @@
+--- src/fwrite.inc
++++ src/fwrite.inc
+@@ -764,8 +764,7 @@
+     jc error
+     cmp byte ptr [di+13],0
+     jne file_invalid_handle
+-    call file_refresh
+-    jc error
++    # Time/date are cached open-file metadata; no media access here.
+     cmp byte ptr ss:[bp+14],0
+     je file_datetime_get
+     cmp byte ptr ss:[bp+14],1

@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "image_sha256": "140826e4941967bb045ef1dd10f173b72ecdbc6c244107af16639ab88ea8469d",
+  "payload": {
+    "KERNEL.SYS": "14f6d54f45b8198c9786692d71965ae65c7ce8960676876daf7dc4b4c3fecef6",
+    "COMMAND.COM": "b93c9b9ab53a0812544a8deb466c2ebe67aa823f75600dafb684fea77281dae6",
+    "FORMAT.EXE": "46a04ee6de3de8e4115ab7f85db7bb38c4fbfe5b1566b0d61f7dd89a2ece47ae",
+    "FDISK.EXE": "a08d33fe76b19ba948284613a1d71491260149fbda8968403d5a59e9a75936e7",
+    "FIND.EXE": "51eee16e8ab36b2575ad2a827442dd50de5e5b1b745855ff4503b88112d38cfb",
+    "FC.EXE": "9c2bbb7530b9f390169809fc1ef01f0caf5ace10f1d5346df454472bff9de58d",
+    "README.TXT": "50a3dc1c15103d096791a7aba8d93efc1ccd2ac985c7458c731c4a0192bb72ef",
+    "LICENSE.TXT": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0"
+  },
+  "independent_builds": [
+    "build/diagnostic",
+    "build/diagnostic-fcb-replay"
+  ],
+  "runtime_kernel_sha256": "14f6d54f45b8198c9786692d71965ae65c7ce8960676876daf7dc4b4c3fecef6"
+}

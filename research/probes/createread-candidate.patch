@@ -1,0 +1,31 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -26,8 +26,19 @@
+     call file_reserve_handle          # preflight handle capacity before truncation
+     jc error
+     mov word ptr [fc_old_cluster], 0
++fc_lookup_retry:
++    mov byte ptr [fs_io_status],0
+     call fs_lookup_attributes
+-    jc fc_new
++    jnc fc_lookup_done
++    cmp ax,30
++    jne fc_new
++    cmp byte ptr [fs_io_status],0
++    je error
++    call block_directory_read_critical
++    cmp al,1
++    je fc_lookup_retry
++    jmp fc_critical_fail
++fc_lookup_done:
+     cmp byte ptr ss:[bp+15], 0x5b
+     jne fc_truncate
+     test byte ptr [fs_attributes], 0x10
+@@ -84,6 +95,7 @@
+     cmp al,1
+     je fc_metadata_again
+     pop ax
++fc_critical_fail:
+     mov word ptr [fs_cached_lba],0xffff
+     mov ax,83
+     call system_record_error

@@ -1,0 +1,82 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -589,7 +589,7 @@
+     mov si, word ptr [di+2]
+     test si, si
+     jnz fws_walk
+-    call file_alloc_cluster
++    call file_write_alloc_cluster
+     jc fws_return
+     test ax, ax
+     jz fws_return
+@@ -603,7 +603,7 @@
+     call file_is_eof
+     jc fws_existing
+     mov word ptr [fw_previous_cluster], si
+-    call file_alloc_cluster
++    call file_write_alloc_cluster
+     jc fws_return
+     test ax, ax
+     jz fws_return
+@@ -646,6 +646,28 @@
+     stc
+     ret
+ 
++# A partial first-sector write can retain a whole single-sector cluster in
++# the existing cache; allocation itself need not write the zero-filled sector.
++file_write_alloc_cluster:
++    mov byte ptr [file_alloc_cache_zero],0
++    cmp byte ptr [verify_flag],0
++    jne fwa_allocate
++    cmp word ptr [fs_spc],1
++    jne fwa_allocate
++    cmp word ptr [fw_left],0
++    je fwa_allocate
++    cmp word ptr [fw_left],512
++    jae fwa_allocate
++    mov eax,dword ptr [fw_cursor]
++    cmp eax,dword ptr [fw_requested]
++    jne fwa_allocate
++    mov byte ptr [file_alloc_cache_zero],1
++fwa_allocate:
++    call file_alloc_cluster
++    mov byte ptr [file_alloc_cache_zero],0
++    ret
++file_alloc_cache_zero: .byte 0
++
+ # Allocate and zero a whole cluster, without publishing it in a file yet.
+ file_alloc_cluster:
+     push bx
+@@ -678,6 +700,15 @@
+     mov word ptr [fa_cluster], si
+     inc si
+     mov word ptr [file_alloc_hint], si
++    cmp byte ptr [file_alloc_cache_zero],0
++    je fa_zero_direct
++    mov ax,word ptr [fa_cluster]
++    call fs_cluster_lba
++    mov byte ptr [file_alloc_cache_zero],0
++    call data_buffer_prepare
++    jc fa_return
++    mov byte ptr [file_alloc_cache_zero],1
++fa_zero_direct:
+     push cs
+     pop es
+     mov di, offset fs_sector
+@@ -690,11 +721,16 @@
+     call fs_cluster_lba
+     mov bx, offset fs_sector
+     mov cx, word ptr [fs_spc]
++    cmp byte ptr [file_alloc_cache_zero],0
++    je fa_zero
++    call data_buffer_store
++    jmp fa_mark_allocated
+ fa_zero:
+     call fs_write
+     jc fa_write_error
+     inc ax
+     loop fa_zero
++fa_mark_allocated:
+     mov si, word ptr [fa_cluster]
+     mov ax, 0xfff
+     cmp byte ptr [fs_fat_bits], 16

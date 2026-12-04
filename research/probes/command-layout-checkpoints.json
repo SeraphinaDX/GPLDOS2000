@@ -1,0 +1,5 @@
+[
+  {"name":"command-load","physical":56912,"prefix_hex":"e9bd14"},
+  {"name":"resident-gateway","physical":57044,"prefix_hex":"2eff2e2001"},
+  {"name":"transient-gateway","physical":611483,"prefix_hex":"2eff1e959e"}
+]

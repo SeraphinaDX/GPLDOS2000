@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<language_definitions>
+  <language processor="x86" endian="little" size="16" variant="CapturedDOS2" version="4.9" slafile="dos-real.sla" processorspec="x86-16-real.pspec" id="x86:LE:16:CapturedDOS2">
+    <description>Captured real-mode x86 with explicit CS register context</description>
+    <compiler name="default" spec="x86-16.cspec" id="default" />
+    <compiler name="Returning DOS interrupt analysis" spec="x86-16-dos-interrupt.cspec" id="dos-interrupt" />
+  </language>
+  <language processor="x86" endian="little" size="16" variant="CapturedDOSFlags" version="4.9" slafile="dos-real.sla" processorspec="x86-16-real-untracked-df.pspec" id="x86:LE:16:CapturedDOSFlags">
+    <description>Captured real-mode x86 with explicit CS and unknown incoming direction flag</description>
+    <compiler name="default" spec="x86-16.cspec" id="default" />
+    <compiler name="Returning DOS interrupt analysis" spec="x86-16-dos-interrupt.cspec" id="dos-interrupt" />
+    <compiler name="Register and FLAGS return analysis" spec="x86-16-dos-register-state.cspec" id="dos-register-state" />
+  </language>
+</language_definitions>

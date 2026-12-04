@@ -1,0 +1,253 @@
+--- a/src/bufferpool.inc
++++ b/src/bufferpool.inc
+@@ -98,13 +98,17 @@
+     mov cx,word ptr [config_buffers_setting]
+ buffer_pool_find_free:
+     test byte ptr es:[bx+1],1
+-    jz buffer_pool_save_entry
++    jz buffer_pool_save_new
+     add bx,528
+     loop buffer_pool_find_free
+     pop es
+     popad
+     stc
+     ret
++buffer_pool_save_new:
++    mov edx,dword ptr [buffer_pool_serial]
++    inc dword ptr [buffer_pool_serial]
++    mov dword ptr es:[bx+8],edx
+ buffer_pool_save_entry:
+     mov dl,byte ptr [fs_drive]
+     mov byte ptr es:[bx],dl
+@@ -164,3 +168,105 @@
+     pop es
+     popad
+     ret
++
++# Oldest valid dirty data entry on the selected logical volume, AX=LBA.
++buffer_pool_first:
++    push cx
++    push edx
++    push si
++    push di
++    push es
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_first_none
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    xor si,si
++    mov di,0xffff
++    mov edx,0xffffffff
++buffer_pool_first_next:
++    test byte ptr es:[si+1],2
++    jz buffer_pool_first_advance
++    mov al,byte ptr [fs_drive]
++    cmp al,byte ptr es:[si]
++    jne buffer_pool_first_advance
++    cmp di,0xffff
++    je buffer_pool_first_choose
++    cmp dword ptr es:[si+8],edx
++    jae buffer_pool_first_advance
++buffer_pool_first_choose:
++    mov di,si
++    mov edx,dword ptr es:[si+8]
++buffer_pool_first_advance:
++    add si,528
++    loop buffer_pool_first_next
++    mov bx,di
++    cmp bx,0xffff
++    je buffer_pool_first_none
++    mov ax,word ptr es:[bx+4]
++    pop es
++    pop di
++    pop si
++    pop edx
++    pop cx
++    clc
++    ret
++buffer_pool_first_none:
++    pop es
++    pop di
++    pop si
++    pop edx
++    pop cx
++    stc
++    ret
++
++buffer_pool_refresh_dirty:
++    push ax
++    push cx
++    push si
++    push es
++    mov byte ptr [data_buffer_dirty],0
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_refresh_done
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    xor si,si
++buffer_pool_refresh_next:
++    test byte ptr es:[si+1],2
++    jnz buffer_pool_refresh_found
++    add si,528
++    loop buffer_pool_refresh_next
++    jmp buffer_pool_refresh_done
++buffer_pool_refresh_found:
++    mov byte ptr [data_buffer_dirty],1
++buffer_pool_refresh_done:
++    pop es
++    pop si
++    pop cx
++    pop ax
++    ret
++
++buffer_pool_discard_volume:
++    push ax
++    push cx
++    push si
++    push es
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_discard_volume_done
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    mov al,byte ptr [fs_drive]
++    xor si,si
++buffer_pool_discard_volume_next:
++    cmp al,byte ptr es:[si]
++    jne buffer_pool_discard_volume_advance
++    mov byte ptr es:[si+1],0
++buffer_pool_discard_volume_advance:
++    add si,528
++    loop buffer_pool_discard_volume_next
++buffer_pool_discard_volume_done:
++    pop es
++    pop si
++    pop cx
++    pop ax
++    ret
++buffer_pool_serial: .long 0
+--- a/src/databuffer.inc
++++ b/src/databuffer.inc
+@@ -1,13 +1,74 @@
+ # SPDX-License-Identifier: GPL-3.0-only
+ # Experimental single-sector existing-data writeback cache.
+ data_buffer_prepare:
++    cmp word ptr [buffer_pool_segment],0
++    je data_buffer_prepare_legacy
++    pusha
++    push es
++    call buffer_pool_locate
++    cmp bx,0xffff
++    jne data_buffer_prepare_ready
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    xor bx,bx
++data_buffer_prepare_room:
++    test byte ptr es:[bx+1],1
++    jz data_buffer_prepare_ready
++    add bx,528
++    loop data_buffer_prepare_room
++    call buffer_pool_first
++    jc data_buffer_prepare_no_owner
++    mov word ptr [data_buffer_lba],ax
++    mov al,byte ptr [fs_drive]
++    mov byte ptr [data_buffer_drive],al
++    call data_buffer_flush_one
++    jc data_buffer_prepare_failed
++data_buffer_prepare_ready:
++    pop es
++    popa
++    clc
++    ret
++data_buffer_prepare_no_owner:
++    mov ax,8
++data_buffer_prepare_failed:
++    mov word ptr [data_buffer_prepare_error],ax
++    pop es
++    popa
++    mov ax,word ptr [data_buffer_prepare_error]
++    stc
++    ret
++data_buffer_prepare_legacy:
+     cmp byte ptr [data_buffer_dirty],0
+     je data_buffer_ok
+     cmp ax,word ptr [data_buffer_lba]
+     jne data_buffer_flush
+     ret
+ 
++# Public flush drains dirty data entries belonging to the selected volume.
+ data_buffer_flush:
++    cmp word ptr [buffer_pool_segment],0
++    je data_buffer_flush_one
++    pusha
++data_buffer_flush_next:
++    call buffer_pool_first
++    jc data_buffer_flush_complete
++    mov word ptr [data_buffer_lba],ax
++    mov al,byte ptr [fs_drive]
++    mov byte ptr [data_buffer_drive],al
++    call data_buffer_flush_one
++    jc data_buffer_flush_failed
++    jmp data_buffer_flush_next
++data_buffer_flush_complete:
++    popa
++    clc
++    ret
++data_buffer_flush_failed:
++    popa
++    mov ax,83
++    stc
++    ret
++
++data_buffer_flush_one:
+     cmp byte ptr [data_buffer_dirty],0
+     je data_buffer_ok
+     push ax
+@@ -33,7 +94,7 @@
+     je data_buffer_flush_ignored
+     pop ax
+     call buffer_pool_discard_active
+-    mov byte ptr [data_buffer_dirty],0
++    call buffer_pool_refresh_dirty
+     pop es
+     popa
+     mov ax,83
+@@ -46,7 +107,7 @@
+     pop ax
+ data_buffer_flushed:
+     call buffer_pool_discard_active
+-    mov byte ptr [data_buffer_dirty],0
++    call buffer_pool_refresh_dirty
+     pop es
+     popa
+ data_buffer_ok:
+@@ -95,3 +156,5 @@
+ data_buffer_lba: .word 0
+ .align 2
+ data_buffer_bytes: .space 512
++
++data_buffer_prepare_error: .word 0
+--- a/src/fs.inc
++++ b/src/fs.inc
+@@ -483,6 +483,11 @@
+ 
+ # AX=LBA, ES:BX=destination. Registers preserved; carry reports disk failure.
+ fs_read:
++    push bx
++    call buffer_pool_locate
++    cmp bx,0xffff
++    pop bx
++    jne data_buffer_read
+     cmp byte ptr [data_buffer_dirty],0
+     je fs_read_uncached
+     cmp ax,word ptr [data_buffer_lba]
+--- a/src/blockcritical.inc
++++ b/src/blockcritical.inc
+@@ -86,7 +86,7 @@
+     je block_read_action
+     cmp byte ptr [data_buffer_critical_active],0
+     je block_abort_data_ready
+-    call buffer_pool_discard_active
++    call buffer_pool_discard_volume
+     mov byte ptr [data_buffer_dirty],0
+     mov byte ptr [data_buffer_critical_active],0
+ block_abort_data_ready:

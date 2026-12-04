@@ -1,0 +1,202 @@
+--- a/src/bufferpool.inc
++++ b/src/bufferpool.inc
+@@ -46,3 +46,121 @@
+ buffer_pool_segment: .word 0
+ buffer_pool_count: .word 0
+ buffer_pool_paragraphs: .word 0
++
++# AX=volume-relative LBA, BX=matching header or FFFF. Other registers preserved.
++# Valid entries are tagged with the selected logical volume; media identity
++# and multiple-entry replacement are separate work still to be implemented.
++buffer_pool_locate:
++    push ax
++    push cx
++    push dx
++    push es
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_not_found
++    mov es,word ptr [buffer_pool_segment]
++    mov cx,word ptr [config_buffers_setting]
++    mov dl,byte ptr [fs_drive]
++    xor bx,bx
++buffer_pool_locate_next:
++    test byte ptr es:[bx+1],1
++    jz buffer_pool_locate_advance
++    cmp dl,byte ptr es:[bx]
++    jne buffer_pool_locate_advance
++    cmp ax,word ptr es:[bx+4]
++    jne buffer_pool_locate_advance
++    cmp word ptr es:[bx+6],0
++    je buffer_pool_located
++buffer_pool_locate_advance:
++    add bx,528
++    loop buffer_pool_locate_next
++buffer_pool_not_found:
++    mov bx,0xffff
++buffer_pool_located:
++    pop es
++    pop dx
++    pop cx
++    pop ax
++    ret
++
++# Copy the current staged data sector into an existing/free primary entry.
++# Never evict another valid entry here. The current one-sector policy frees
++# its old entry before requesting a different sector.
++buffer_pool_save:
++    cmp word ptr [buffer_pool_segment],0
++    je buffer_pool_saved
++    pushad
++    push es
++    call buffer_pool_locate
++    mov es,word ptr [buffer_pool_segment]
++    cmp bx,0xffff
++    jne buffer_pool_save_entry
++    xor bx,bx
++    mov cx,word ptr [config_buffers_setting]
++buffer_pool_find_free:
++    test byte ptr es:[bx+1],1
++    jz buffer_pool_save_entry
++    add bx,528
++    loop buffer_pool_find_free
++    pop es
++    popad
++    stc
++    ret
++buffer_pool_save_entry:
++    mov dl,byte ptr [fs_drive]
++    mov byte ptr es:[bx],dl
++    mov byte ptr es:[bx+1],3
++    mov word ptr es:[bx+4],ax
++    mov word ptr es:[bx+6],0
++    mov di,bx
++    add di,16
++    mov si,offset data_buffer_bytes
++    mov cx,256
++    rep movsw
++    pop es
++    popad
++buffer_pool_saved:
++    clc
++    ret
++
++# Restore authoritative pool contents into the BIOS-safe staging sector.
++buffer_pool_restore:
++    pushad
++    push ds
++    push es
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_restore_miss
++    mov si,bx
++    add si,16
++    mov ax,word ptr [buffer_pool_segment]
++    mov ds,ax
++    push cs
++    pop es
++    mov di,offset data_buffer_bytes
++    mov cx,256
++    rep movsw
++    pop es
++    pop ds
++    popad
++    clc
++    ret
++buffer_pool_restore_miss:
++    pop es
++    pop ds
++    popad
++    stc
++    ret
++
++buffer_pool_discard_active:
++    pushad
++    push es
++    mov ax,word ptr [data_buffer_lba]
++    call buffer_pool_locate
++    cmp bx,0xffff
++    je buffer_pool_discard_done
++    mov es,word ptr [buffer_pool_segment]
++    mov byte ptr es:[bx+1],0
++buffer_pool_discard_done:
++    pop es
++    popad
++    ret
+--- a/src/databuffer.inc
++++ b/src/databuffer.inc
+@@ -10,6 +10,10 @@
+ data_buffer_flush:
+     cmp byte ptr [data_buffer_dirty],0
+     je data_buffer_ok
++    push ax
++    mov ax,word ptr [data_buffer_lba]
++    call buffer_pool_restore
++    pop ax
+     pusha
+     push es
+     push cs
+@@ -28,6 +32,7 @@
+     test al,al
+     je data_buffer_flush_ignored
+     pop ax
++    call buffer_pool_discard_active
+     mov byte ptr [data_buffer_dirty],0
+     pop es
+     popa
+@@ -40,6 +45,7 @@
+ data_buffer_flush_ignored:
+     pop ax
+ data_buffer_flushed:
++    call buffer_pool_discard_active
+     mov byte ptr [data_buffer_dirty],0
+     pop es
+     popa
+@@ -60,12 +66,20 @@
+     mov cx,256
+     rep movsw
+     mov byte ptr [data_buffer_dirty],1
++    mov ax,word ptr [data_buffer_lba]
++    call buffer_pool_save
+     pop es
+     popa
++    jc data_buffer_store_full
+     clc
++    ret
++data_buffer_store_full:
++    mov ax,8
++    stc
+     ret
+ 
+ data_buffer_read:
++    call buffer_pool_restore
+     pusha
+     mov si,offset data_buffer_bytes
+     mov di,bx
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -457,6 +457,7 @@
+     jb fw_uncached_write
+     mov ax,word ptr [fw_lba]
+     call data_buffer_store
++    jc fw_failed
+     jmp fw_write_count
+ fw_uncached_write:
+     call data_buffer_flush
+@@ -731,6 +732,7 @@
+     cmp byte ptr [file_alloc_cache_zero],0
+     je fa_zero
+     call data_buffer_store
++    jc fa_return
+     jmp fa_mark_allocated
+ fa_zero:
+     call fs_write
+--- a/src/blockcritical.inc
++++ b/src/blockcritical.inc
+@@ -86,6 +86,7 @@
+     je block_read_action
+     cmp byte ptr [data_buffer_critical_active],0
+     je block_abort_data_ready
++    call buffer_pool_discard_active
+     mov byte ptr [data_buffer_dirty],0
+     mov byte ptr [data_buffer_critical_active],0
+ block_abort_data_ready:

@@ -1,0 +1,30 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -888,7 +888,13 @@
+     mov bx, word ptr ss:[bp+8]
+     call handle_get
+     jc error
++    push dword ptr [di+4]
++    push word ptr [di+2]
+     call file_refresh
++    pop word ptr [di+2]
++    pop dword ptr [di+4]
++    jc error
++    call file_clock_close
+     jc error
+     jmp success
+ file_datetime:
+--- a/src/kernel.s
++++ b/src/kernel.s
+@@ -372,8 +372,11 @@
+     je error_critical_api
+     cmp byte ptr ss:[bp+15],0x40
+     je error_critical_api
++    cmp byte ptr ss:[bp+15],0x68
++    je error_critical_handle
+     cmp byte ptr ss:[bp+15],0x3e
+     jne error_trace
++error_critical_handle:
+     mov ax,6
+     jmp error_trace
+ error_critical_api:

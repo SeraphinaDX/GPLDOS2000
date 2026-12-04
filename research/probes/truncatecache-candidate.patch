@@ -1,0 +1,133 @@
+--- a/src/fwrite.inc
++++ b/src/fwrite.inc
+@@ -274,10 +274,13 @@
+     jc fr_read_error
+     mov si, word ptr [di+18]
+     add si, offset fs_sector
++    test byte ptr [di+27],8
++    jnz fr_cached_allocation
+     mov ax, word ptr [si+26]
+     mov word ptr [di+2], ax
+     mov eax, dword ptr [si+28]
+     mov dword ptr [di+4], eax
++fr_cached_allocation:
+     mov al, byte ptr [si+11]
+     test byte ptr [di+27],2
+     jz fr_archive_ready
+@@ -812,7 +815,12 @@
+ fwt_set_size:
+     mov eax, dword ptr [fw_requested]
+     mov dword ptr [di+4], eax
+-    jmp fw_finish
++    # Zero-count shrink updates the open record before any physical write.
++    or byte ptr [di+20],0x20
++    or byte ptr [di+27],11
++    xor ax,ax
++    mov word ptr ss:[bp+14],ax
++    jmp success
+ 
+ file_set_attributes:
+     mov es, word ptr ss:[bp+16]
+--- a/src/write.inc
++++ b/src/write.inc
+@@ -270,6 +270,50 @@
+ write_fat_done_critical:
+     pop es
+     ret
++# Close-time FAT publication attempts each copy even if the other failed.
++write_flush_fat_close:
++    push es
++    push di
++    mov byte ptr [fat_close_failed],0
++    mov es,word ptr [fs_fat_segment]
++    mov ax,1
++    mov di,2
++fat_close_copy:
++    mov bx,word ptr [fs_fat_offset]
++    mov cx,word ptr [fs_fat_sectors]
++fat_close_sector:
++    call fs_write
++    jnc fat_close_accepted
++    push ax
++    mov ah,0x1b
++    call block_data_critical
++    cmp al,1
++    pop ax
++    je fat_close_sector
++    mov byte ptr [fat_close_failed],1
++    # Skip the failed copy's remainder, then attempt the next copy.
++    add ax,cx
++    jmp fat_close_next
++fat_close_accepted:
++    inc ax
++    add bx,512
++    loop fat_close_sector
++fat_close_next:
++    dec di
++    jnz fat_close_copy
++    pop di
++    pop es
++    mov byte ptr [file_fat_dirty],0
++    call disk_invalidate_free
++    cmp byte ptr [fat_close_failed],0
++    jne fat_close_error
++    clc
++    ret
++fat_close_error:
++    mov ax,83
++    stc
++    ret
++fat_close_failed: .byte 0
+ write_cluster_lba: .word 0
+ directory_within_cluster: .word 0
+ write_index: .word 0
+--- a/src/fileclock.inc
++++ b/src/fileclock.inc
+@@ -35,6 +35,7 @@
+     je file_clock_no_change
+     pushad
+     push es
++    mov byte ptr [file_clock_fat_failed],0
+ file_clock_refresh_retry:
+     call data_buffer_flush
+     jc file_clock_close_error
+@@ -53,6 +54,14 @@
+     mov ax,83
+     jmp file_clock_close_error
+ file_clock_refresh_ready:
++    test byte ptr [di+27],8
++    jz file_clock_fat_ready
++    cmp byte ptr [file_fat_dirty],0
++    je file_clock_fat_ready
++    call write_flush_fat_close
++    jnc file_clock_fat_ready
++    mov byte ptr [file_clock_fat_failed],1
++file_clock_fat_ready:
+     test byte ptr [di+27],1
+     jz file_clock_explicit_time
+     call file_clock_stamp
+@@ -113,12 +122,17 @@
+     pop ax
+     jmp file_clock_metadata_retry
+ file_clock_metadata_done:
+-    and byte ptr [di+27],0xfb
++    and byte ptr [di+27],0xf3
+     call sft_public_time
+     cmp word ptr [di], 1
+     jne file_clock_keep_pending
+     mov byte ptr [di+27], 0
+ file_clock_keep_pending:
++    cmp byte ptr [file_clock_fat_failed],0
++    je file_clock_close_ok
++    mov ax,83
++    jmp file_clock_close_error
++file_clock_close_ok:
+     pop es
+     popad
+ file_clock_no_change:
+@@ -142,3 +156,5 @@
+ file_clock_time: .word 0
+ file_clock_date: .word 0
+ file_clock_error: .word 0
++
++file_clock_fat_failed: .byte 0

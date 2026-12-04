@@ -1,0 +1,155 @@
+--- src/blockcritical.inc
++++ src/blockcritical.inc
+@@ -5,6 +5,9 @@
+     jmp block_data_critical
+ block_write_critical:
+     mov ah,0x3f
++    jmp block_data_critical
++block_directory_write_critical:
++    mov ah,0x1d
+ block_data_critical:
+     push bx
+     mov al,12
+@@ -46,6 +49,12 @@
+     pop ds
+     popad
+     pop word ptr [system_critical_error]
++    test ah,0x20
++    jnz block_action_allowed
++    test al,al
++    jnz block_action_allowed
++    mov al,3
++block_action_allowed:
+     cmp al,2
+     jne block_read_action
+     cmp word ptr [process_depth],0
+--- src/fwrite.inc
++++ src/fwrite.inc
+@@ -212,7 +212,11 @@
+     mov eax, dword ptr [si+28]
+     mov dword ptr [di+4], eax
+     mov al, byte ptr [si+11]
+-    mov byte ptr [di+20], al
++    test byte ptr [di+27],2
++    jz fr_archive_ready
++    or al,0x20
++fr_archive_ready:
++    mov byte ptr [di+20],al
+     call sft_public_time
+     clc
+     jmp fr_return
+@@ -243,7 +247,11 @@
+     jc error
+     call file_refresh
+     jc error
+-    mov word ptr [fw_file], di
++    mov eax,dword ptr [di+4]
++    mov dword ptr [fw_original_size],eax
++    mov ax,word ptr [di+2]
++    mov word ptr [fw_original_cluster],ax
++    mov word ptr [fw_file],di
+     mov word ptr [fw_done], 0
+     mov word ptr [fw_error], 0
+     mov ax, word ptr ss:[bp+12]
+@@ -423,14 +431,27 @@
+     or byte ptr [di+20], 0x20
+     call file_flush_fat
+     jc fw_finish_error
++    cmp byte ptr [di+28],0
++    jne fw_publish_now
++    mov eax,dword ptr [di+4]
++    cmp eax,dword ptr [fw_original_size]
++    jne fw_publish_now
++    mov ax,word ptr [di+2]
++    cmp ax,word ptr [fw_original_cluster]
++    jne fw_publish_now
++    or byte ptr [di+27],2
++    jmp fw_publication_ready
++fw_publish_now:
+     call file_publish
+     jc fw_finish_error
+-    cmp word ptr [fw_done], 0
++    and byte ptr [di+27],0xfd
++fw_publication_ready:
++    cmp word ptr [fw_done],0
+     jne fw_mark_timestamp
+     cmp word ptr [fw_error], 0
+     jne fw_timestamp_ready
+ fw_mark_timestamp:
+-    mov byte ptr [di+27], 1
++    or byte ptr [di+27],1
+ fw_timestamp_ready:
+     mov ax, word ptr [fw_error]
+     test ax, ax
+@@ -794,3 +815,6 @@
+ fwt_release: .word 0
+ file_alloc_hint: .word 2
+ file_fat_dirty: .byte 0
++
++fw_original_size: .long 0
++fw_original_cluster: .word 0
+--- src/fileclock.inc
++++ src/fileclock.inc
+@@ -53,9 +53,27 @@
+     mov si, word ptr [di+18]
+     add si, offset fs_sector
+     mov word ptr [si+22], cx
+-    mov word ptr [si+24], dx
++    mov word ptr [si+24],dx
++    test byte ptr [di+27],2
++    jz file_clock_archive_ready
++    mov al,byte ptr [di+20]
++    mov byte ptr [si+11],al
++file_clock_archive_ready:
++    mov ax,word ptr [di+16]
++file_clock_metadata_retry:
+     call fs_write
+-    jc file_clock_write_error
++    jnc file_clock_metadata_done
++    push ax
++    call block_directory_write_critical
++    cmp al,1
++    je file_clock_metadata_again
++    pop ax
++    mov ax,83
++    jmp file_clock_close_error
++file_clock_metadata_again:
++    pop ax
++    jmp file_clock_metadata_retry
++file_clock_metadata_done:
+     call sft_public_time
+     cmp word ptr [di], 1
+     jne file_clock_keep_pending
+--- src/handles.inc
++++ src/handles.inc
+@@ -318,8 +318,14 @@
+     mov al,14
+     call driver_notify
+     call file_clock_close
+-    jc error
+-    mov byte ptr es:[bx+si], 0xff
++    jnc file_close_metadata_done
++    cmp ax,83
++    jne error
++    mov byte ptr es:[bx+si],0xff
++    dec word ptr [di]
++    jmp error
++file_close_metadata_done:
++    mov byte ptr es:[bx+si],0xff
+     dec word ptr [di]
+     jmp success
+ 
+--- src/kernel.s
++++ src/kernel.s
+@@ -367,7 +367,11 @@
+     cmp byte ptr ss:[bp+15],0x3f
+     je error_critical_api
+     cmp byte ptr ss:[bp+15],0x40
++    je error_critical_api
++    cmp byte ptr ss:[bp+15],0x3e
+     jne error_trace
++    mov ax,6
++    jmp error_trace
+ error_critical_api:
+     mov ax,5
+ error_trace:
