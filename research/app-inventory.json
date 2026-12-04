@@ -1,0 +1,608 @@
+{
+  "scope": "Inventory added app collections without running their installers or scripts.\n\nTree coverage is path/count/size metadata. Hashes cover top-level files in the\napp folders and selected top-level demo support files, not the bulk demo tree.",
+  "collections": [
+    {
+      "collection": "CheckIt 3.0 (1991) (5.25-360k)",
+      "files": 2,
+      "bytes": 737280,
+      "extensions": {
+        ".img": 2
+      },
+      "top_level_hashes": [
+        {
+          "path": "images/apps/CheckIt 3.0 (1991) (5.25-360k)/disk01.img",
+          "size": 368640,
+          "sha256": "e9913b99009db9a828823a77f571f4445929b3b4c432e683edc89ac6e6efc00e",
+          "prefix_hex": "eb3c904d53444f53342e300002020100"
+        },
+        {
+          "path": "images/apps/CheckIt 3.0 (1991) (5.25-360k)/disk02.img",
+          "size": 368640,
+          "sha256": "f2d051d468e91e13e09717ccf1682a0496c0253766771ca82169651874b312fb",
+          "prefix_hex": "eb3c904d53444f53342e300002020100"
+        }
+      ],
+      "gpldos_execution": "not attempted"
+    },
+    {
+      "collection": "DOOMII",
+      "files": 18,
+      "bytes": 15552617,
+      "extensions": {
+        ".exe": 6,
+        ".cfg": 2,
+        ".doc": 2,
+        ".str": 2,
+        ".txt": 2,
+        ".ba1": 1,
+        ".wad": 1,
+        ".num": 1,
+        ".frm": 1
+      },
+      "top_level_hashes": [
+        {
+          "path": "images/apps/DOOMII/DEFAULT.CFG",
+          "size": 804,
+          "sha256": "dcfee59582f49a45eee955c9cbb68c68d116cd59d60e4b7455225ffa49571c7c",
+          "prefix_hex": "6d6f7573655f73656e73697469766974"
+        },
+        {
+          "path": "images/apps/DOOMII/DM.DOC",
+          "size": 6397,
+          "sha256": "aade82ddad8b05b9e57121b80158893d2b3f2f8a2eed9147e720947dd9821b4e",
+          "prefix_hex": "444d2e455845202d2d20546865204465"
+        },
+        {
+          "path": "images/apps/DOOMII/DM.EXE",
+          "size": 33640,
+          "sha256": "2725df25c7536aa98a4e6282e61e17186777f54074e6fa56d9a38825dd1c7e09",
+          "prefix_hex": "4d5a68014200000002000b0cffff1b13"
+        },
+        {
+          "path": "images/apps/DOOMII/DOOM II (1994).ba1",
+          "size": 80,
+          "sha256": "5a5f19251528372ace467978dfffc3c017d8bd6dfb08d3073cbe41200ee9f690",
+          "prefix_hex": "406563686f206f6666200d0a6364202e"
+        },
+        {
+          "path": "images/apps/DOOMII/DOOM2.EXE",
+          "size": 709905,
+          "sha256": "b8020523561a5ad9706e009a52d61c578f37faafd85ac471962308406292ce27",
+          "prefix_hex": "4d5aa4007a004e0020000100ffff2101"
+        },
+        {
+          "path": "images/apps/DOOMII/DOOM2.WAD",
+          "size": 14604584,
+          "sha256": "10d67824b11025ddd9198e8cfc87ca335ee6e2d3e63af4180fa9b8a471893255",
+          "prefix_hex": "49574144670b0000b822de000000001f"
+        },
+        {
+          "path": "images/apps/DOOMII/DWANGO.DOC",
+          "size": 10623,
+          "sha256": "2300bcb497b18389de4fa8ed7c2822710967b4a26d6d162bccae9cd8cebd0cee",
+          "prefix_hex": "4457414e474f2076322e30202d205468"
+        },
+        {
+          "path": "images/apps/DOOMII/DWANGO.EXE",
+          "size": 65021,
+          "sha256": "724486508cb23da93986c34336299972fbfaa2509a9ed18b0ec2832e07d600ca",
+          "prefix_hex": "4d5afd017f0000000200b51affff1920"
+        },
+        {
+          "path": "images/apps/DOOMII/DWANGO.STR",
+          "size": 2536,
+          "sha256": "b4f93bc9d74e22f3b489e574b71189a931f963e76f4ea8da4d34e22c8be0971c",
+          "prefix_hex": "4163756269742031342e342066617820"
+        },
+        {
+          "path": "images/apps/DOOMII/HELPME.TXT",
+          "size": 4690,
+          "sha256": "b8ee1678923e1130700ec6a73cf50ed320091c9f79a933124e8c99e347aae5f5",
+          "prefix_hex": "496e20746865205553413a0d0a0d0a4f"
+        },
+        {
+          "path": "images/apps/DOOMII/IPXSETUP.EXE",
+          "size": 18051,
+          "sha256": "611edf7cdb3c2bbbeb2a9a2bda50f9a67905c2d115816381425b1cd119903355",
+          "prefix_hex": "4d5a8300240000000200e704ffff2e09"
+        },
+        {
+          "path": "images/apps/DOOMII/MODEM.CFG",
+          "size": 67,
+          "sha256": "0eb17ba5df3f319a02325401c9fbe212a3aa9065d63d4b7bd49d75bd2bb0268b",
+          "prefix_hex": "41542026462026433120264432202651"
+        },
+        {
+          "path": "images/apps/DOOMII/MODEM.NUM",
+          "size": 67,
+          "sha256": "604a8033fa26c634a758006e318573206d123419fefc9df8cf76f2b1e67ba105",
+          "prefix_hex": "496e666f726d6174696f6e0d0a353535"
+        },
+        {
+          "path": "images/apps/DOOMII/MODEM.STR",
+          "size": 3405,
+          "sha256": "84a5af6596ce180bdb03a0bee414421538c27df5b0722041213cec953099d1d2",
+          "prefix_hex": "4163756269742031342e342066617820"
+        },
+        {
+          "path": "images/apps/DOOMII/ORDER.FRM",
+          "size": 4617,
+          "sha256": "a7fa68a0021b3d04abd781e74175511a1a96d923c544fce19805ea5a9696df86",
+          "prefix_hex": "20202020202020202020202020202069"
+        },
+        {
+          "path": "images/apps/DOOMII/README.TXT",
+          "size": 22128,
+          "sha256": "db5c8976b8f8c71051b9126ccf2b5016698e110dc84e7ffd701c23857a20d4f2",
+          "prefix_hex": "5441424c45204f4620434f4e54454e54"
+        },
+        {
+          "path": "images/apps/DOOMII/SERSETUP.EXE",
+          "size": 20257,
+          "sha256": "4933222183b974671acdb691c6fcf132ad94e8cab8c68a548dfdb9bed97d417e",
+          "prefix_hex": "4d5a21012800000002006305ffff6b08"
+        },
+        {
+          "path": "images/apps/DOOMII/SETUP.EXE",
+          "size": 45745,
+          "sha256": "1eae233a88f4cc67ff9736651b212a321b9279bbbf1c18dcec944b921e896a77",
+          "prefix_hex": "4d5ab1005a00000002007e1affffed19"
+        }
+      ],
+      "gpldos_execution": "not attempted"
+    },
+    {
+      "collection": "Descent",
+      "files": 17,
+      "bytes": 6539860,
+      "extensions": {
+        ".386": 3,
+        ".cfg": 2,
+        ".exe": 2,
+        ".plr": 1,
+        ".ba1": 1,
+        ".b50": 1,
+        ".hi": 1,
+        ".hog": 1,
+        ".m50": 1,
+        ".phx": 1,
+        ".pig": 1,
+        ".adv": 1,
+        ".ini": 1
+      },
+      "top_level_hashes": [
+        {
+          "path": "images/apps/Descent/Descent (1995).ba1",
+          "size": 80,
+          "sha256": "5a5f19251528372ace467978dfffc3c017d8bd6dfb08d3073cbe41200ee9f690",
+          "prefix_hex": "406563686f206f6666200d0a6364202e"
+        },
+        {
+          "path": "images/apps/Descent/blech.plr",
+          "size": 472,
+          "sha256": "89025e4f4ac9de18c4295ca8a623ccaf37b83667699ffc20aa9aa0ecb0713058",
+          "prefix_hex": "524c5044050010000700000000000000"
+        },
+        {
+          "path": "images/apps/Descent/descent.b50",
+          "size": 1563,
+          "sha256": "ae31b98f4254d3cdd526fa4b756edfa5c510f54ab35aec765dccd52a1c8cf66d",
+          "prefix_hex": "52454d20202020202020202020c9cdcd"
+        },
+        {
+          "path": "images/apps/Descent/descent.cfg",
+          "size": 251,
+          "sha256": "21ea0e9fa202b402db2515006ae434292607ad0c9df2126bdf2257b1ca427939",
+          "prefix_hex": "4469676944657669636549443d307865"
+        },
+        {
+          "path": "images/apps/Descent/descent.exe",
+          "size": 1053605,
+          "sha256": "e0d19438c3cff4449ff0a4bfd5636553281c4239accf194063e35619d8736262",
+          "prefix_hex": "4d5a74007b004e0020000100ffff2101"
+        },
+        {
+          "path": "images/apps/Descent/descent.hi",
+          "size": 294,
+          "sha256": "3d7affbffdc1ea8676a4719bd6f959b535a5f1b9fa1e61f4ea3625b6ee867fe0",
+          "prefix_hex": "44485301776861742077617320746861"
+        },
+        {
+          "path": "images/apps/Descent/descent.hog",
+          "size": 2339773,
+          "sha256": "26d1e31e7709dfe6dddf17ccd37f5c82e866dce49a0faf07e90ba3213b288eab",
+          "prefix_hex": "4448466269746d6170732e62696e0056"
+        },
+        {
+          "path": "images/apps/Descent/descent.m50",
+          "size": 1006,
+          "sha256": "11725de78b6849f0575d5d3407af696daeef81b96afceed5457f4dd279e5584f",
+          "prefix_hex": "52454d20202020202020202020c9cdcd"
+        },
+        {
+          "path": "images/apps/Descent/descent.phx",
+          "size": 2079,
+          "sha256": "3c1c17550424db5d726d2bae5296c91dc29a77abcb39c435f2a37538dba001c8",
+          "prefix_hex": "50686f656e697820436f6e6669677572"
+        },
+        {
+          "path": "images/apps/Descent/descent.pig",
+          "size": 2509799,
+          "sha256": "710f1c1bafc4c2fcb9623ebe701e2fff34c21b5d3d3e0fe164c1162615971a54",
+          "prefix_hex": "800400004600000072626f7430313000"
+        },
+        {
+          "path": "images/apps/Descent/descent2.adv",
+          "size": 1347,
+          "sha256": "4b68f71f4ac2a847a49cc22878e207ab8398bdded365798217e92c1eb425a44a",
+          "prefix_hex": "52454d20202020202020202020c9cdcd"
+        },
+        {
+          "path": "images/apps/Descent/descentg.ini",
+          "size": 2824,
+          "sha256": "e4628847a1c13c7ab9b272f269eec96e3311dc564d063647ed7261ae15a7c806",
+          "prefix_hex": "4f2032353620382032320d0a4f203531"
+        },
+        {
+          "path": "images/apps/Descent/hmidet.386",
+          "size": 17134,
+          "sha256": "ee5d20a8b890071e7e0afa06f9f9580a26b515fc816324dc0a22d374156dbc1c",
+          "prefix_hex": "33000000000000000000000000000000"
+        },
+        {
+          "path": "images/apps/Descent/hmidrv.386",
+          "size": 116455,
+          "sha256": "d5c23e9cef9f9118b57a5dce8d427adaa61bff31b2775c03e6c69a8006af08a2",
+          "prefix_hex": "33000000000000000000000000000000"
+        },
+        {
+          "path": "images/apps/Descent/hmimdrv.386",
+          "size": 111876,
+          "sha256": "116dd769f795b9845a4404c84e6bfc2a4f8b492683740e51946c7e2e46dbbc72",
+          "prefix_hex": "33000000000000000000000000000000"
+        },
+        {
+          "path": "images/apps/Descent/serial.cfg",
+          "size": 273,
+          "sha256": "c30886d2b007191562020c8935d6883b2ae80ab2911a172bc2aba715811c9e79",
+          "prefix_hex": "004b00000000000041545a0000000000"
+        },
+        {
+          "path": "images/apps/Descent/setup.exe",
+          "size": 381029,
+          "sha256": "b17bd20ab388767c41e7fe96cf5c711963e6ea611ef1944078d3fd8016d928e9",
+          "prefix_hex": "4d5a74007b004e0020000100ffff2101"
+        }
+      ],
+      "gpldos_execution": "not attempted"
+    },
+    {
+      "collection": "Lotus 1-2-3 4.0 for DOS (3.5)",
+      "files": 8,
+      "bytes": 8848453,
+      "extensions": {
+        ".img": 6,
+        ".txt": 2
+      },
+      "top_level_hashes": [
+        {
+          "path": "images/apps/Lotus 1-2-3 4.0 for DOS (3.5)/Lotus 1-2-3 4.0 for DOS (3.5).txt",
+          "size": 356,
+          "sha256": "fe5cbe384bfb08c220057f3ea28a8809ea916f11c97a4caddcef57b42f696c2f",
+          "prefix_hex": "4c6f74757320312d322d3320342e3020"
+        },
+        {
+          "path": "images/apps/Lotus 1-2-3 4.0 for DOS (3.5)/Lotus4-1.img",
+          "size": 1474560,
+          "sha256": "b25974f6955c6e8a847e1e2147b1a9d7ed27dd78311959da99f00f690dc6fbd1",
+          "prefix_hex": "eb1d9053797367656e20320002010100"
+        },
+        {
+          "path": "images/apps/Lotus 1-2-3 4.0 for DOS (3.5)/Lotus4-2.img",
+          "size": 1474560,
+          "sha256": "c9a25d99ce8838fa99463a4857a107303cf79019f950d0bab6495eb5251a723a",
+          "prefix_hex": "eb1d9053797367656e20320002010100"
+        },
+        {
+          "path": "images/apps/Lotus 1-2-3 4.0 for DOS (3.5)/Lotus4-3.img",
+          "size": 1474560,
+          "sha256": "ed372b70bb150a2804c3ea7ffc611092ba5c697595a2c3720ec864e83d5fa552",
+          "prefix_hex": "eb1d9053797367656e20320002010100"
+        },
+        {
+          "path": "images/apps/Lotus 1-2-3 4.0 for DOS (3.5)/Lotus4-4.img",
+          "size": 1474560,
+          "sha256": "05d5944c7c7ffc5aee0ce7ddbdb070cd1e1ae360e8f9a546597ab5bd73daed4d",
+          "prefix_hex": "eb1d9053797367656e20320002010100"
+        },
+        {
+          "path": "images/apps/Lotus 1-2-3 4.0 for DOS (3.5)/Lotus4-5.img",
+          "size": 1474560,
+          "sha256": "9c7923877a7061407ec0f8ee58e5ba72427c468eea39403d6ac18c50bd691d64",
+          "prefix_hex": "eb1d9053797367656e20320002010100"
+        },
+        {
+          "path": "images/apps/Lotus 1-2-3 4.0 for DOS (3.5)/Lotus4-6.img",
+          "size": 1474560,
+          "sha256": "c4a5fc1eba9957a16339ac5d02b09b2cf1a6724e59445e830f9f8ee89b73e7c3",
+          "prefix_hex": "eb1d9053797367656e20320002010100"
+        },
+        {
+          "path": "images/apps/Lotus 1-2-3 4.0 for DOS (3.5)/winworldpc.com.txt",
+          "size": 737,
+          "sha256": "68d36377b1a3d3c777c9619caf7f7535048d3bdf1f2b87b29f29455da09b2a05",
+          "prefix_hex": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"
+        }
+      ],
+      "gpldos_execution": "not attempted"
+    },
+    {
+      "collection": "Microsoft-Flight-Simulator-v5-0_DOS_EN",
+      "files": 588,
+      "bytes": 6986313,
+      "extensions": {
+        ".gau": 106,
+        ".pix": 92,
+        ".stn": 53,
+        ".r8": 53,
+        ".bin": 51,
+        ".piv": 49,
+        ".vid": 34,
+        ".icn": 30,
+        ".0": 20,
+        ".1": 20,
+        ".fso": 15,
+        ".pnl": 12,
+        ".pcx": 9,
+        ".wav": 7,
+        ".frn": 5,
+        ".bgl": 4
+      },
+      "top_level_hashes": [
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/apl001.fso",
+          "size": 25245,
+          "sha256": "3e4420d70e860273e88ab3175ed241d13b4317d4f87c33a444bb14683fd7daea",
+          "prefix_hex": "9d62000006003d002a0000004100a404"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/asdplay.fso",
+          "size": 985,
+          "sha256": "ef6d27e2e6fe0b121886d968d553c0e036760439e16ddc7d4d2fe314cc92c54c",
+          "prefix_hex": "d9030000010001000c000000f6038c03"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/bglfe.fso",
+          "size": 10624,
+          "sha256": "e273095cb8f1c86f1d92cfd7468dcbba8f59fb54547624505239498a741637ad",
+          "prefix_hex": "8029000001003c000c000000932bd52a"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/ega.gra",
+          "size": 40680,
+          "sha256": "968ae6fdbdc5d826d99ddffb4142da14d6757842447db22ac51abae667dd429c",
+          "prefix_hex": "e89e0000020001001200000002004b00"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/forn-000.frn",
+          "size": 31401,
+          "sha256": "19ea9cf2c4ceed1262faaee25bbd0a770ca1763d272e9b03948a91bbdfb43475",
+          "prefix_hex": "a97a000000003679544f0379a47a0000"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/forn-001.frn",
+          "size": 6681,
+          "sha256": "4c793c5702d6e9f543d18df1dec166897de5f20185131a89650dffc94d3aad86",
+          "prefix_hex": "191a0000000000000000000000000000"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/forn-003.frn",
+          "size": 1620,
+          "sha256": "fea1c795e8b1156f55bcd3bbe047db0fb88d9df81399dcfa53eb2480dc2b761f",
+          "prefix_hex": "54060000000000000000000000000000"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/forn-004.frn",
+          "size": 2194,
+          "sha256": "a900994cb89634b735a6f8b281e66b6f79f60fc6fbd12490b0f4e81ca77136ba",
+          "prefix_hex": "92080000000088080000000000000000"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/forn-005.frn",
+          "size": 23916,
+          "sha256": "547339b05c98fbac84289e71a0ba5ed5b8430188895b9b759793062203e12b94",
+          "prefix_hex": "6c5d000000006a5d0000000000000000"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/fs.bat",
+          "size": 9,
+          "sha256": "166ac287fc2001884613b7c1a212b35ed72ed941338f1219cc21fce41b088c87",
+          "prefix_hex": "66733520781a0d0a1a"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/fs5.exe",
+          "size": 1083,
+          "sha256": "0c780e25269470446c226dac7b5023e9ba485e94008e900765e19cda1af552e0",
+          "prefix_hex": "4d5a3b00030000000200720072005d00"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/fs5.ini",
+          "size": 1485,
+          "sha256": "002c2b6e8e3623f6d6012890a2918bc77ac4edae5975da76a8656b97be5d0da9",
+          "prefix_hex": "6732643d737667612e6772610d0a6733"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/fs5.ovl",
+          "size": 28198,
+          "sha256": "05d7e9513ff778eb6cf5c32a24e97881f89efd278a5e86e9dd75e1a91de78627",
+          "prefix_hex": "4d5a260038000000020065066506120d"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/fsd001.fso",
+          "size": 87641,
+          "sha256": "e328b794f9451a63598456db9fc3bb419780a59d8397e80fdf3339097c7adc5e",
+          "prefix_hex": "595601006500faff64020000f9ff9f03"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/fsd002.fso",
+          "size": 5086,
+          "sha256": "2816f93fe369fe0546b53b6413bec0c2ac2fb5ac32ea1cfd86ba2ed2ecc8f237",
+          "prefix_hex": "de130000210037ffcc00000035ff9201"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/fsd004.fso",
+          "size": 2650,
+          "sha256": "ae230edad9e835cc47202c8ef2c8d15f14e91cd853f7fc9ed1aca0787fb8ef36",
+          "prefix_hex": "5a0a00000400a1fe1e0000009ffe0904"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/fso001.fso",
+          "size": 104618,
+          "sha256": "c78848eb00b1d1c51ac3456d6c6883423af80b44c79fca763549dcaaedd2f7ec",
+          "prefix_hex": "aa9801002e0014001a0100000a003215"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/fsog3d.fso",
+          "size": 116766,
+          "sha256": "44dbfc2628755a177ae0f3d67e40de4e32f4f120440658ab9f21416fd916bf90",
+          "prefix_hex": "1ec801001f000100c000000072000221"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/kbd1.fso",
+          "size": 541,
+          "sha256": "89acf03fb6dd38ffe8431c43ef91f5b0a524d6a8d7e5f417fb1eb30311203d2b",
+          "prefix_hex": "1d020000010001000c000000f701e901"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/kbd2.fso",
+          "size": 615,
+          "sha256": "0081fc2e6e5d761916022f3ab00ad49a2366b5f5db8ce015cdc46e2c9383031c",
+          "prefix_hex": "67020000010001000c00000040023202"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/leslib.flb",
+          "size": 19604,
+          "sha256": "d770c0566ad8d5f94e963479580de14de82093e33f15974bd6967ce555a70dc9",
+          "prefix_hex": "3c00dd01cd025a04ec073b0acc0c2f0f"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/lessons.fso",
+          "size": 3435,
+          "sha256": "e350bc0a8d8e848350e5d0a36d095ed13feeee9adc991dc201c90f58f1e8bf6d",
+          "prefix_hex": "6b0d0000010042000c000000dc0d3e0d"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/readme.doc",
+          "size": 2624,
+          "sha256": "a537629a26f3ab742c34032dee339c25c19d9ba88a8b3de11e38e0ccbe4d7861",
+          "prefix_hex": "0d0a2020202020202020202020202020"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/setup.exe",
+          "size": 2435,
+          "sha256": "ae237054e677ab2aed0bfd821f22a934590d1f044cb2f0df03ecd1435a1719e5",
+          "prefix_hex": "4d5a8301050000000200210021004100"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/setup.ovl",
+          "size": 24418,
+          "sha256": "c5f24bdc868d447f39096a4692af0094c4a09a3426033b3cf4df125d5b04100f",
+          "prefix_hex": "4d5a6201300000000200fe03ffff2609"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/sim001.fso",
+          "size": 39719,
+          "sha256": "8533cd0a59034ec4b096df328d420d8ca98630151e8e1d756ba8a09b3b964d99",
+          "prefix_hex": "279b000003000100180000004e00a993"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/svga.gra",
+          "size": 45754,
+          "sha256": "0746404783ced7ac0d7de78d496e9e93d888bb3645388e0a3b82ab59191836b1",
+          "prefix_hex": "bab20000030001001800000007005300"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/u2d.fso",
+          "size": 3411,
+          "sha256": "e3c73a45f71fa609300096e02e34f1c1cec6817db4199584a0fef77efb8e4243",
+          "prefix_hex": "530d000002000100120000000200390b"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/util.fso",
+          "size": 8025,
+          "sha256": "8b8c85adbc4c3d6b93330a284b75b625cd81e8a4a44c0ed18de67875cc196ddc",
+          "prefix_hex": "591f0000020033001200000035007918"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/vgb.gra",
+          "size": 57723,
+          "sha256": "1c38f9c8f5ceec3233bcc67e7572c77c73803d1a332484172bc8786ccf7752e0",
+          "prefix_hex": "7be10000050001002400000002005e00"
+        },
+        {
+          "path": "images/apps/Microsoft-Flight-Simulator-v5-0_DOS_EN/weather.fso",
+          "size": 12354,
+          "sha256": "3e93cbfa709ea554015a03c1debc4b3e985fb8e07edcc0d9b6cc76322d63e418",
+          "prefix_hex": "42300000020045001200000044008d2b"
+        }
+      ],
+      "gpldos_execution": "not attempted"
+    },
+    {
+      "collection": "demotest-master",
+      "files": 13708,
+      "bytes": 111992064,
+      "extensions": {
+        "(none)": 9129,
+        ".conf": 3985,
+        ".pat": 190,
+        ".sh": 143,
+        ".ini": 36,
+        ".exe": 24,
+        ".mid": 20,
+        ".fot": 17,
+        ".ttf": 17,
+        ".drv": 15,
+        ".fon": 13,
+        ".dll": 12,
+        ".cfg": 9,
+        ".com": 8,
+        ".cpx": 8,
+        ".txt": 7
+      },
+      "top_level_hashes": [
+        {
+          "path": "images/apps/demotest-master/CWSDPMI.EXE",
+          "size": 21325,
+          "sha256": "2de899fecaa90632b8b9bdfc0305cb0375e59ae252c37e32d06c1ed3f98a8f44",
+          "prefix_hex": "4d5a4d012a0019002000a104a105ad08"
+        },
+        {
+          "path": "images/apps/demotest-master/README.TXT",
+          "size": 296,
+          "sha256": "14dddf1ab9660601dbd44bf2706d66d03b68f401f1a5e7d63ff73f5308fdc56f",
+          "prefix_hex": "44656d6f7363656e6520737475647920"
+        },
+        {
+          "path": "images/apps/demotest-master/ctmouse.exe",
+          "size": 5829,
+          "sha256": "822cf550c9e19a22785722d2306aa08ede10ff20bfe931d5a81a15f77c5f363e",
+          "prefix_hex": "4d5ac5000c000000020020002000f0ff"
+        },
+        {
+          "path": "images/apps/demotest-master/dos32a.exe",
+          "size": 18235,
+          "sha256": "da86f52962d64231e6fc43661d00ad3a72bce8deb1c15c04646b828bc6810d9f",
+          "prefix_hex": "4d5a3b01240001000200bf02ffffb506"
+        },
+        {
+          "path": "images/apps/demotest-master/dos4gw.exe",
+          "size": 353668,
+          "sha256": "87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
+          "prefix_hex": "4d5a24007b004e0020000100ffff2101"
+        }
+      ],
+      "gpldos_execution": "not attempted"
+    }
+  ]
+}

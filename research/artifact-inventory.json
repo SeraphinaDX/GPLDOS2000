@@ -1,0 +1,1797 @@
+{
+  "scope": "Six root runtime/configuration files and all files under DOS/ and images/",
+  "files": [
+    {
+      "path": "AUTOEXEC.BAT",
+      "size": 89,
+      "sha256": "2a5c7f8459dcc18b4e7d59f84a57d1440d39cdb5736335d4a77af38089652f25",
+      "prefix_hex": "404543484f204f46460d0a5345542050"
+    },
+    {
+      "path": "CONFIG.SYS",
+      "size": 83,
+      "sha256": "6218df8d94dfbd54a6e05ba225c4a337d46174379a04ca3933a4636badf06a00",
+      "prefix_hex": "46494c45533d33300d0a425546464552"
+    },
+    {
+      "path": "COMMAND.COM",
+      "size": 52965,
+      "sha256": "6bdab428500f5d57d099e63d63f5e4f4f0c1c4708920618aa734e239d1c0f239",
+      "prefix_hex": "e9bd1470de140000d00e00008e0d0000"
+    },
+    {
+      "path": "WINA20.386",
+      "size": 9349,
+      "sha256": "d4fd08c1031c2fcd9e30fd1239f78b1947a80e9c1503bf14f950cfdf6ac1f407",
+      "prefix_hex": "4d5a85001300000004000000ffff0000",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 133,
+        "pages": 19,
+        "relocations": 0,
+        "header_paragraphs": 4,
+        "min_extra_paragraphs": 0,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 0,
+        "initial_sp": 190,
+        "checksum": 0,
+        "initial_ip": 0,
+        "initial_cs": 0,
+        "relocation_table_offset": 64,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "IBMBIO.COM",
+      "size": 40726,
+      "sha256": "27e9f851de09d1ec3f21dfff12675c29451fda24e6644640c965c87c622d7b6b",
+      "prefix_hex": "e9350107000000000000000000000000"
+    },
+    {
+      "path": "IBMDOS.COM",
+      "size": 37066,
+      "sha256": "8e1283bb4421ff003a5b6097f6c3b7aa577258e7913a525b8be70acf2930bff6",
+      "prefix_hex": "e98678603d7000000007003802010239"
+    },
+    {
+      "path": "DOS/865.CPI",
+      "size": 9920,
+      "sha256": "17b5848b91f8c3e42297129bd52b2536b1e91bbb6c25aea3b6f9413e8f1de3cc",
+      "prefix_hex": "ff464f4e542020200000000000000000"
+    },
+    {
+      "path": "DOS/912.CPI",
+      "size": 9920,
+      "sha256": "da58000bd87669ecd0d33897b3ba005dede551b115082fdd1284bd40f18c7220",
+      "prefix_hex": "ff464f4e542020200000000000000000"
+    },
+    {
+      "path": "DOS/915.CPI",
+      "size": 9920,
+      "sha256": "1edc6710d4833a59c3661c4dcf191a10b95a93f261089259cf16337e1326265d",
+      "prefix_hex": "ff464f4e542020200000000000000000"
+    },
+    {
+      "path": "DOS/ACALC.EXE",
+      "size": 22851,
+      "sha256": "1fb428fce85008acfe06fad3334132b51e1ae7e2c5d112ab9673c1952629b321",
+      "prefix_hex": "4d5a43012d0001000800aa03ffff9505",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 323,
+        "pages": 45,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 938,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 1429,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/ANSI.SYS",
+      "size": 8906,
+      "sha256": "3a392e68b4287f165a1662006cae966a3f2c296a723eb4934c46406c1074581c",
+      "prefix_hex": "ffffffff53c0bd00c800434f4e202020",
+      "device_header_candidate": {
+        "attributes": 49235,
+        "strategy_offset": 189,
+        "interrupt_offset": 200,
+        "name_or_unit_bytes_hex": "434f4e2020202020"
+      }
+    },
+    {
+      "path": "DOS/APPEND.EXE",
+      "size": 7735,
+      "sha256": "d2b0fa3e7bd6ec3c429c400e01fda2f65e4033d62c128cdc80393f3e8d255fdd",
+      "prefix_hex": "4d5a37001000010008004902ffffe401",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 55,
+        "pages": 16,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 585,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 484,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/ASSIGN.COM",
+      "size": 5102,
+      "sha256": "11b4d65f2970697a01f2b23b795bd37402baf38083803f8722326cd957192ac5",
+      "prefix_hex": "50b8202bba22123bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/ATTRIB.EXE",
+      "size": 8664,
+      "sha256": "91710325176330e403be85d935d6ad21d5bb6a77b589afb84ac4739636e466cd",
+      "prefix_hex": "4d5ad8011100010008000b02ffff1e02",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 472,
+        "pages": 17,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 523,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 542,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/BACKUP.COM",
+      "size": 22559,
+      "sha256": "33956d5d8ccac6aeae8480900def5c32ebd6c45415f9a0d2e393453b2cc2cf12",
+      "prefix_hex": "4d5a1f002d00010008003004ffff8205",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 31,
+        "pages": 45,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 1072,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 1410,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/BROWSE.COM",
+      "size": 1069,
+      "sha256": "2bc3b1ca1a33b75b3b433570badeb998147a65664810145b50a9af6b605c45c1",
+      "prefix_hex": "50b89e19ba62023bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/CHKDSK.COM",
+      "size": 13470,
+      "sha256": "8bb3940afec38c879fde5c2f97c31064db0d6d353615f9c9466f22ec0dda5a2a",
+      "prefix_hex": "4d5a9e001b00010008004802ffff4a03",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 158,
+        "pages": 27,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 584,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 842,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/CHOICE.COM",
+      "size": 1596,
+      "sha256": "2f4371c3ead5be6690986293f8c12040278e1e7908b9c68cc782394eb382dd75",
+      "prefix_hex": "50b8271bba70043bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/CMDREF.INF",
+      "size": 472318,
+      "sha256": "6ce66e1e25ac3f85a9a3b8fb8a7f88886f8aba1d0087288253745bf13fb6099a",
+      "prefix_hex": "485350019b0002009401c30300006715"
+    },
+    {
+      "path": "DOS/CMOSCLK.SYS",
+      "size": 855,
+      "sha256": "cf66062f2f7a41ea8c6e10e1a5fc1d8ad07e3e1a67b2f4e12cc4eb6d92093a2e",
+      "prefix_hex": "ffffffff08805c006700434c4f434b24",
+      "device_header_candidate": {
+        "attributes": 32776,
+        "strategy_offset": 92,
+        "interrupt_offset": 103,
+        "name_or_unit_bytes_hex": "434c4f434b242020"
+      }
+    },
+    {
+      "path": "DOS/COMMAND.COM",
+      "size": 52965,
+      "sha256": "6bdab428500f5d57d099e63d63f5e4f4f0c1c4708920618aa734e239d1c0f239",
+      "prefix_hex": "e9bd1470de140000d00e00008e0d0000"
+    },
+    {
+      "path": "DOS/COUNTRY.SYS",
+      "size": 22158,
+      "sha256": "f0635909c8cc38374433c5ede680b3c6192f2f02aa4b4c405974bb8d17e1ee1c",
+      "prefix_hex": "ff434f554e5452590000000000000000"
+    },
+    {
+      "path": "DOS/CPSCHED.EXE",
+      "size": 4946,
+      "sha256": "bf89500e9675a00e5ef0df2d3016653a38342e535c0b6a162c2fee592482032d",
+      "prefix_hex": "4d5a52010a0001000700ac03ffff3601",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 338,
+        "pages": 10,
+        "relocations": 1,
+        "header_paragraphs": 7,
+        "min_extra_paragraphs": 940,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 310,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/CRC.EXE",
+      "size": 9249,
+      "sha256": "86c9f0796b57cbad960627e501629b947070a1a65a796d3557c32b41581a2a4b",
+      "prefix_hex": "4d5a21001300010008000905ffff4302",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 33,
+        "pages": 19,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 1289,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 579,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/DATA/RAMBOOST.INI",
+      "size": 3716,
+      "sha256": "e59a2ad4544f76c3916331d72eef771307a750c033bd7b2b6933bf0057148892",
+      "prefix_hex": "3b2043656e7472616c20506f696e7420"
+    },
+    {
+      "path": "DOS/DATA/RAMSETUP.INI",
+      "size": 1334,
+      "sha256": "ed6353e80e2401cee2586eefd9f048ae3d4a376974f288e1b2d11cba9751d85a",
+      "prefix_hex": "3b2043656e7472616c20506f696e7420"
+    },
+    {
+      "path": "DOS/DATAMON.EXE",
+      "size": 41335,
+      "sha256": "e1fe13ab395bccf3b2954a06110fdb46794a27c78e4d89b8884d2ee74ce70ef7",
+      "prefix_hex": "4d5a7701510001000600970affff180a",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 375,
+        "pages": 81,
+        "relocations": 1,
+        "header_paragraphs": 6,
+        "min_extra_paragraphs": 2711,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 2584,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/DDPOPUP.EXE",
+      "size": 11264,
+      "sha256": "04e7d51d96d0c0385fb1dea218b4e99ec521d05cc939e58f8f7076440efc2e61",
+      "prefix_hex": "4d5a42000200000020000000ffff0500",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 66,
+        "pages": 2,
+        "relocations": 0,
+        "header_paragraphs": 32,
+        "min_extra_paragraphs": 0,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 5,
+        "initial_sp": 256,
+        "checksum": 0,
+        "initial_ip": 0,
+        "initial_cs": 0,
+        "relocation_table_offset": 64,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/DEBUG.COM",
+      "size": 15302,
+      "sha256": "dac2d539346a98b4d5b2b1763bcf24bd0f537cb624cf51e428c8e8ca6483ff60",
+      "prefix_hex": "4d5ac6011e00010008002e03ffffbd03",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 454,
+        "pages": 30,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 814,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 957,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/DEFRAG.EXE",
+      "size": 77593,
+      "sha256": "b0aba518dca6f77e03320bcb6845e8af2fb52dcaa7b9a52c9aef2aa2ffb5c82b",
+      "prefix_hex": "4d5ad0000800090005000520ffffe800",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 208,
+        "pages": 8,
+        "relocations": 9,
+        "header_paragraphs": 5,
+        "min_extra_paragraphs": 8197,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 232,
+        "initial_sp": 128,
+        "checksum": 0,
+        "initial_ip": 2993,
+        "initial_cs": 0,
+        "relocation_table_offset": 30,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/DEFRAG.HLP",
+      "size": 9047,
+      "sha256": "64cdfddfb4022e8e1cb35abb4d1bb52831efcb43fa84daeaa133b745da5fb2db",
+      "prefix_hex": "504e43494248444d4b0a000a00000070"
+    },
+    {
+      "path": "DOS/DELTREE.EXE",
+      "size": 5414,
+      "sha256": "f9643b03a3ddd4c55cdefb76943ff135b412700478e296f133adafc8414f932e",
+      "prefix_hex": "4d5a26010b0001000800990399035301",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 294,
+        "pages": 11,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 921,
+        "max_extra_paragraphs": 921,
+        "initial_ss": 339,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/DISKCOMP.COM",
+      "size": 7638,
+      "sha256": "c83051c42d08a5e2f884029e6bee5dcc4276255754e36c6d6292d78e4a57e791",
+      "prefix_hex": "50b8003fba0a1c3bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/DISKCOPY.COM",
+      "size": 9344,
+      "sha256": "54dde73c366ae5e76172f39e41e840f2e7522f8c35718f27970fae41dc1b389d",
+      "prefix_hex": "50b8f149bab4223bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/DISPLAY.SYS",
+      "size": 15345,
+      "sha256": "fc4d8e4f895efea472d2f040fd4d53668b58d7f48a71419675bbd652261fa4fc",
+      "prefix_hex": "4d5af1011e001a0020000000ffff0000",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 497,
+        "pages": 30,
+        "relocations": 26,
+        "header_paragraphs": 32,
+        "min_extra_paragraphs": 0,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 0,
+        "initial_sp": 0,
+        "checksum": 13961,
+        "initial_ip": 0,
+        "initial_cs": 0,
+        "relocation_table_offset": 30,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/DOSDOCK.COM",
+      "size": 2578,
+      "sha256": "f5ae417de861a5266d1266b69ae10075adef277b196ad2ff0713e63f3aa4f5ab",
+      "prefix_hex": "e95f049c80fc2074263d1048750ae842"
+    },
+    {
+      "path": "DOS/DOSERROR.INF",
+      "size": 94534,
+      "sha256": "61fdd2398d16b7ea1080e7a9b58ae24eff234d1c7de0ff25f187f08604be0149",
+      "prefix_hex": "485350019b0002001a00f30000002201"
+    },
+    {
+      "path": "DOS/DOSKEY.COM",
+      "size": 5842,
+      "sha256": "6a322a1e6bdc2c82a5261f7deffb1745e194ea1f3383cba8fb148c77df6fb24b",
+      "prefix_hex": "e9b70c00000000000000000000000000"
+    },
+    {
+      "path": "DOS/DOSREXX.INF",
+      "size": 209089,
+      "sha256": "e9c41a997110085099e372324e502beab53f4a5b09fa25e11732bbc4cbd4baff",
+      "prefix_hex": "485350019b000200b300870200007d0d"
+    },
+    {
+      "path": "DOS/DRIVER.SYS",
+      "size": 5216,
+      "sha256": "bb27425fc5cd9d4dde5af643109f8767fe856616c5fd93f0b7fddf10bf9abc5d",
+      "prefix_hex": "ffffffffc0080f00fc1001000000002e",
+      "device_header_candidate": {
+        "attributes": 2240,
+        "strategy_offset": 15,
+        "interrupt_offset": 4348,
+        "name_or_unit_bytes_hex": "01000000002e891e"
+      }
+    },
+    {
+      "path": "DOS/DRVLOCK.EXE",
+      "size": 6501,
+      "sha256": "3b26b1be4143745fc0b5c4d53af109474f4c8c8e2a44df4fc38ef63a02031f60",
+      "prefix_hex": "4d5a65010d0001000800eb01ffff9701",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 357,
+        "pages": 13,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 491,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 407,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/DYNALOAD.COM",
+      "size": 1376,
+      "sha256": "081b2b977ea0a72c6a309b476ca639423eb51b8b58d342ac13f707b460a591a2",
+      "prefix_hex": "8cc883c005a36c04a36e04a102002d86"
+    },
+    {
+      "path": "DOS/E.EX",
+      "size": 51754,
+      "sha256": "b8656a8fbd70976521f54bd79e7a534e3955cee4cd8d8cce0498ef3fd9743204",
+      "prefix_hex": "1c1095986ace5867466d576b00001980"
+    },
+    {
+      "path": "DOS/E.EXE",
+      "size": 56821,
+      "sha256": "01c315f9f0ac9adf9ee0436eba64a4535a3f93d3836896dbcad64a2905d0bb68",
+      "prefix_hex": "4d5af5016f0001000800f311f311e00d",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 501,
+        "pages": 111,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 4595,
+        "max_extra_paragraphs": 4595,
+        "initial_ss": 3552,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/E.INI",
+      "size": 1290,
+      "sha256": "75eaadef0654c95f3052f97eeb3d02acac5b70ecbfbfb4f97357ba444efd2140",
+      "prefix_hex": "3b2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d"
+    },
+    {
+      "path": "DOS/EGA.CPI",
+      "size": 58820,
+      "sha256": "add2e1789ab831796cc61be3cce9af556dd28603bac6822b98c4fd833de2c59e",
+      "prefix_hex": "ff464f4e542020200000000000000000"
+    },
+    {
+      "path": "DOS/EGA.SYS",
+      "size": 4885,
+      "sha256": "16ab731369705e06b11fe1a152c205863367428e0edface121041e0c58a43ad8",
+      "prefix_hex": "ffffffff008016002100454741242020",
+      "device_header_candidate": {
+        "attributes": 32768,
+        "strategy_offset": 22,
+        "interrupt_offset": 33,
+        "name_or_unit_bytes_hex": "4547412420202020"
+      }
+    },
+    {
+      "path": "DOS/EGAX.CPI",
+      "size": 39260,
+      "sha256": "ad8b5a61c04193425ba86df908245c5632ba51587290b3be6b4741ef3b5e7a70",
+      "prefix_hex": "ff464f4e542020200000000000000000"
+    },
+    {
+      "path": "DOS/EHELP.HLP",
+      "size": 31198,
+      "sha256": "b952ed0b07a0f8ee3663f0cc8fedf256ff5375a83157817cc8405f59add9f357",
+      "prefix_hex": "c9cdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+    },
+    {
+      "path": "DOS/EJECT.EXE",
+      "size": 5140,
+      "sha256": "ba65b9ba7416ba4450e4d6f1fd642992c9e0bc6abe3c366ab2bfba700f7f611e",
+      "prefix_hex": "4d5a14000b00010008008b01ffff4201",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 20,
+        "pages": 11,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 395,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 322,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/EMM386.EXE",
+      "size": 119390,
+      "sha256": "98ae06c07323bc74f017a67f9a30f6f11d91a58cf17d47cb25349525624e1414",
+      "prefix_hex": "4d5a5e00ea00c30040000000ffffe017",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 94,
+        "pages": 234,
+        "relocations": 195,
+        "header_paragraphs": 64,
+        "min_extra_paragraphs": 0,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 6112,
+        "initial_sp": 2048,
+        "checksum": 27765,
+        "initial_ip": 12,
+        "initial_cs": 3171,
+        "relocation_table_offset": 64,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/FC.EXE",
+      "size": 10612,
+      "sha256": "4ab2c5b15cc5207bd78a78752fce9c85debd34e907da21e22a7ff2668d5c4271",
+      "prefix_hex": "4d5a74011500010008004802ffff9802",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 372,
+        "pages": 21,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 584,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 664,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/FDISK.COM",
+      "size": 27817,
+      "sha256": "b6de26517539ef523ffc8034eb7d08b668902bba7d1d6548124ec12315528cee",
+      "prefix_hex": "4d5aa900370001000800020bffffcb06",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 169,
+        "pages": 55,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 2818,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 1739,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/FILES.TXT",
+      "size": 41165,
+      "sha256": "482ef231eebe4fa23136ef9553fbf0c33d404c51d87d276c079501ab645267e6",
+      "prefix_hex": "46494c454e414d452020202020202042"
+    },
+    {
+      "path": "DOS/FILEUP.EXE",
+      "size": 350064,
+      "sha256": "5bb253d237b8c2aeda604908e6143d5e1eb813977ce877b99cfebf791469eb17",
+      "prefix_hex": "4d5a60018f01a90e00040000ffffc52d",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 352,
+        "pages": 399,
+        "relocations": 3753,
+        "header_paragraphs": 1024,
+        "min_extra_paragraphs": 0,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 11717,
+        "initial_sp": 128,
+        "checksum": 0,
+        "initial_ip": 0,
+        "initial_cs": 0,
+        "relocation_table_offset": 62,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/FILEUP.HLP",
+      "size": 28556,
+      "sha256": "0f1ff3ea2e3c5d2a6ea68d70943e7072b48be260659ef363392aa79356e9b6d2",
+      "prefix_hex": "46424846846f0000645f0000025b0a54"
+    },
+    {
+      "path": "DOS/FIND.EXE",
+      "size": 5814,
+      "sha256": "6deb36a5f43e817f51dec16c84810cb1d1d8aeb8db8146b179d7048f1e283614",
+      "prefix_hex": "4d5ab6000c00010008009401ffff6c01",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 182,
+        "pages": 12,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 404,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 364,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/FORMAT.COM",
+      "size": 24300,
+      "sha256": "bc89f41fb5157e98cbaeb27b2856ff064669336867aca07ec622d5d8c1b6d68a",
+      "prefix_hex": "4d5aec003000010008004504ffffef05",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 236,
+        "pages": 48,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 1093,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 1519,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/HELP.COM",
+      "size": 17298,
+      "sha256": "1bce242bd17fb808e606260bf6c56e0855d279b4fd785efafa1875e1b15d2559",
+      "prefix_hex": "4d5a92012200000020001700ffff0000",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 402,
+        "pages": 34,
+        "relocations": 0,
+        "header_paragraphs": 32,
+        "min_extra_paragraphs": 23,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 0,
+        "initial_sp": 0,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 0,
+        "relocation_table_offset": 62,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/HIMEM.SYS",
+      "size": 14160,
+      "sha256": "12a45ab571e82c6e1c5ac8f05c0919a7dc9ca62ad0c39e0e8adb945cd31d8623",
+      "prefix_hex": "ffffffff00a0490c520c584d53585858",
+      "device_header_candidate": {
+        "attributes": 40960,
+        "strategy_offset": 3145,
+        "interrupt_offset": 3154,
+        "name_or_unit_bytes_hex": "584d535858585830"
+      }
+    },
+    {
+      "path": "DOS/INTERLNK.EXE",
+      "size": 17197,
+      "sha256": "ec09ce464d0e67733f664358a5e9dbd78de35920a82b2baf6e63d78822f2538f",
+      "prefix_hex": "4d5a2d012200060020000000ffffdb03",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 301,
+        "pages": 34,
+        "relocations": 6,
+        "header_paragraphs": 32,
+        "min_extra_paragraphs": 0,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 987,
+        "initial_sp": 512,
+        "checksum": 19097,
+        "initial_ip": 15335,
+        "initial_cs": 0,
+        "relocation_table_offset": 64,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/INTERSVR.EXE",
+      "size": 26803,
+      "sha256": "fe51b70ec14a14efea04d1197f5892068538ce0fbd33e734f61241cd862034f7",
+      "prefix_hex": "4d5ab300350001000800401affff8c06",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 179,
+        "pages": 53,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 6720,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 1676,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/ISO.CPI",
+      "size": 41500,
+      "sha256": "a3d009ab0b6e46c4d80f3bd027bb9d31497c3c26c4fa7967a1e5340ffa61f5b4",
+      "prefix_hex": "ff464f4e542020200000000000000000"
+    },
+    {
+      "path": "DOS/JOIN.EXE",
+      "size": 10279,
+      "sha256": "f075aa56bd8e470a01a1bb9658432672547480f5e12f9f36270711b63f8580c3",
+      "prefix_hex": "4d5a27001500010008003302ffff8302",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 39,
+        "pages": 21,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 563,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 643,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/KEYB.COM",
+      "size": 10898,
+      "sha256": "b8d8ae213a6577a69a26ce1081106e68d104eceb1a4d2b2a72ce488d98eaafce",
+      "prefix_hex": "50b81b50bac6283bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/KEYBOARD.SYS",
+      "size": 53556,
+      "sha256": "6cf676269baecd0953a19e38d35bdc77bf97274a7f3a5a63ffe5f653f8353ce3",
+      "prefix_hex": "ff4b4559422020200000000000000000"
+    },
+    {
+      "path": "DOS/LABEL.COM",
+      "size": 4179,
+      "sha256": "ca3192ea91b56cde0b246711366d9de32c33e0cd951b06a4ff5d0a527aa5fd89",
+      "prefix_hex": "4d5a53000900010008008a01ffff0601",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 83,
+        "pages": 9,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 394,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 262,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/LOADFIX.COM",
+      "size": 1022,
+      "sha256": "aa98d1f720afe9cd4993e5d8153a75f012a409a6d8faf24cdad57327eea4a677",
+      "prefix_hex": "50b85018ba32023bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/MEM.EXE",
+      "size": 16231,
+      "sha256": "09c9f88fef84d7ec6260d7d07feee116cd618299e3dd6898b5f4aa32b0b80dae",
+      "prefix_hex": "4d5a67012000010008008b04fffff703",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 359,
+        "pages": 32,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 1163,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 1015,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/MODE.COM",
+      "size": 15777,
+      "sha256": "129618d3175b6295bb8790b6fe76799ccb18708c6cf9af444defb6109d38506b",
+      "prefix_hex": "50b88170bad63b3bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/MONOUMB.386",
+      "size": 8783,
+      "sha256": "dada1f5b94a43d828e4c6ac9cda6632cfec8a56c97a2d6557d449416e1076d93",
+      "prefix_hex": "4d5a4f001200000004000000ffff0000",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 79,
+        "pages": 18,
+        "relocations": 0,
+        "header_paragraphs": 4,
+        "min_extra_paragraphs": 0,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 0,
+        "initial_sp": 190,
+        "checksum": 0,
+        "initial_ip": 0,
+        "initial_cs": 0,
+        "relocation_table_offset": 64,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/MORE.COM",
+      "size": 2442,
+      "sha256": "4fd1cc81ab276f802124c8a165b86e5ce100396a610852f305aa2618f3fc02aa",
+      "prefix_hex": "50b8ad1dbabe073bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/MOUSE.COM",
+      "size": 37681,
+      "sha256": "ebf49d2c025729d9716ed17925cc8db32df2913454410fcff3d85e244a50d4e0",
+      "prefix_hex": "e9945900000000000000000000000000"
+    },
+    {
+      "path": "DOS/MOUSE.INI",
+      "size": 24,
+      "sha256": "823533200e34997f67d17473a58057cb43a595e9ff36b3b22b0afcea5d4fee06",
+      "prefix_hex": "5b6d6f7573655d0d0a4d6f7573655479"
+    },
+    {
+      "path": "DOS/MOVE.EXE",
+      "size": 12160,
+      "sha256": "6957fb1e90498e134e297fd6f3d4b7852f795a0941635e6b1fe75ea4c2cb7843",
+      "prefix_hex": "4d5a80011800010008008b048b04f902",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 384,
+        "pages": 24,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 1163,
+        "max_extra_paragraphs": 1163,
+        "initial_ss": 761,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/MSCDEX.EXE",
+      "size": 21180,
+      "sha256": "aba92c75e00b16b84c787a0ccba65a2b58fdd48288594d4392534031c6a2ab72",
+      "prefix_hex": "4d5a6d002500000020007700ffffd604",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 109,
+        "pages": 37,
+        "relocations": 0,
+        "header_paragraphs": 32,
+        "min_extra_paragraphs": 119,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 1238,
+        "initial_sp": 128,
+        "checksum": 0,
+        "initial_ip": 18,
+        "initial_cs": 1104,
+        "relocation_table_offset": 30,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/NLSFUNC.EXE",
+      "size": 5609,
+      "sha256": "daff61f138669abb3a0349a2ef881bc5b289e3089e6acc4c289f6f49e32a6c27",
+      "prefix_hex": "4d5ae9010b00010008008801ffff5f01",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 489,
+        "pages": 11,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 392,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 351,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/POWER.EXE",
+      "size": 8808,
+      "sha256": "5735443e4f50e3b78f3e0ba8bb7b0de20eaf77a67b6be46f83f8daeb7e02f08b",
+      "prefix_hex": "4d5a68001200410020002100ffff0702",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 104,
+        "pages": 18,
+        "relocations": 65,
+        "header_paragraphs": 32,
+        "min_extra_paragraphs": 33,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 519,
+        "initial_sp": 512,
+        "checksum": 45600,
+        "initial_ip": 14,
+        "initial_cs": 399,
+        "relocation_table_offset": 30,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/PRINT.COM",
+      "size": 10072,
+      "sha256": "a659e8fa6377cbc1f8f0bcfd79dc6950032f91ba8a630e8f1ff82dcc05ad7aa8",
+      "prefix_hex": "4d5a58011400010008006c02ffff7602",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 344,
+        "pages": 20,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 620,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 630,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/QCONFIG.EXE",
+      "size": 63367,
+      "sha256": "231cae4392094408903220c83d2d11a79eda445403806558a7559308947336a4",
+      "prefix_hex": "4d5a87017c0001000800ce11ffff790f",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 391,
+        "pages": 124,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 4558,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 3961,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/RAMBOOST.EXE",
+      "size": 164272,
+      "sha256": "a7d67f238f3e00e5b69a811adbbe8c93a36c689ddb20baceb9c5bf58ca0a6c42",
+      "prefix_hex": "4d5ab0014101cf0ac0028f04ffffea25",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 432,
+        "pages": 321,
+        "relocations": 2767,
+        "header_paragraphs": 704,
+        "min_extra_paragraphs": 1167,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 9706,
+        "initial_sp": 16384,
+        "checksum": 0,
+        "initial_ip": 13674,
+        "initial_cs": 0,
+        "relocation_table_offset": 30,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/RAMDRIVE.SYS",
+      "size": 5067,
+      "sha256": "42eacd1032370e81ec4d5d606c375828e1fd3a5d31c576c030b2bca64f995184",
+      "prefix_hex": "ffffffff000888009300010139004504",
+      "device_header_candidate": {
+        "attributes": 2048,
+        "strategy_offset": 136,
+        "interrupt_offset": 147,
+        "name_or_unit_bytes_hex": "010139004504e700"
+      }
+    },
+    {
+      "path": "DOS/RAMSETUP.EXE",
+      "size": 89649,
+      "sha256": "28f1c9b7f6b67ed336dce102731b14840951943cdba34d50a553a471cc4af611",
+      "prefix_hex": "4d5a3100b00001000600551affffe415",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 49,
+        "pages": 176,
+        "relocations": 1,
+        "header_paragraphs": 6,
+        "min_extra_paragraphs": 6741,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 5604,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/README.TXT",
+      "size": 46197,
+      "sha256": "18036c7288fccf472d3fffe7eb77a7d89a122b8cddaaab86b08e05d893f63fd5",
+      "prefix_hex": "0d0a2020524541444d452e545854202d"
+    },
+    {
+      "path": "DOS/REPLACE.EXE",
+      "size": 11813,
+      "sha256": "761821278a6c43edfea0915d1bd5c7456296e64940eee686f58310bb4bd8de77",
+      "prefix_hex": "4d5a25001800010008009f09ffffe302",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 37,
+        "pages": 24,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 2463,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 739,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/RESTORE.COM",
+      "size": 23150,
+      "sha256": "989f7215e65ddb11ea9872072a944adf00d38ccfa5319c65aa17c135cadd6042",
+      "prefix_hex": "4d5a6e002e0001000800d410ffffa705",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 110,
+        "pages": 46,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 4308,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 1447,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/SCHEDULE.EXE",
+      "size": 1408,
+      "sha256": "255c0fe06d431fbe96c646076f64b24eaea52cb82c76a179c36f5afca8adc9b5",
+      "prefix_hex": "4d5a80010300000002000000ffff0000",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 384,
+        "pages": 3,
+        "relocations": 0,
+        "header_paragraphs": 2,
+        "min_extra_paragraphs": 0,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 0,
+        "initial_sp": 0,
+        "checksum": 0,
+        "initial_ip": 986,
+        "initial_cs": 0,
+        "relocation_table_offset": 32,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/SETUP2.OVL",
+      "size": 38524,
+      "sha256": "5f3f3534c27072e22bcc9ecbcab2075a54c1d7bf4947ee8665ce69d35daddb0a",
+      "prefix_hex": "4d5a7c004c0001000a001f0dffff6809",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 124,
+        "pages": 76,
+        "relocations": 1,
+        "header_paragraphs": 10,
+        "min_extra_paragraphs": 3359,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 2408,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/SETUP2.TXT",
+      "size": 382,
+      "sha256": "75dbc89ba1afb28e36ed1fb85ff2008f3af6515360a51d08d7624d46036255da",
+      "prefix_hex": "0d0a57656c636f6d6520746f20746865"
+    },
+    {
+      "path": "DOS/SETVER.EXE",
+      "size": 10672,
+      "sha256": "e96cc3a5afebbc62680e9d4034d888281a7bcbeb5d00dead49743a88b1949ff3",
+      "prefix_hex": "4d5ab0011500060020000a01ffff0503",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 432,
+        "pages": 21,
+        "relocations": 6,
+        "header_paragraphs": 32,
+        "min_extra_paragraphs": 266,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 773,
+        "initial_sp": 2048,
+        "checksum": 35807,
+        "initial_ip": 3214,
+        "initial_cs": 147,
+        "relocation_table_offset": 30,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/SHARE.EXE",
+      "size": 8720,
+      "sha256": "c9eaf11edd786c19aeca60846d28da91b96220fb6238ac69e0908b45b4792878",
+      "prefix_hex": "4d5a10001200110020000000fffff101",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 16,
+        "pages": 18,
+        "relocations": 17,
+        "header_paragraphs": 32,
+        "min_extra_paragraphs": 0,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 497,
+        "initial_sp": 256,
+        "checksum": 9574,
+        "initial_ip": 3003,
+        "initial_cs": 0,
+        "relocation_table_offset": 30,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/SMARTDRV.EXE",
+      "size": 44121,
+      "sha256": "a3a30b24ef1fd1f60446c168eae3e1b2fcba6a805c463e6546e00e88dc09568a",
+      "prefix_hex": "4d5a59005700010020000000ffff1909",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 89,
+        "pages": 87,
+        "relocations": 1,
+        "header_paragraphs": 32,
+        "min_extra_paragraphs": 0,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 2329,
+        "initial_sp": 1538,
+        "checksum": 37038,
+        "initial_ip": 27648,
+        "initial_cs": 0,
+        "relocation_table_offset": 64,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/SORT.EXE",
+      "size": 4887,
+      "sha256": "bbd672de1a693e740462c4cda0c9a346ef705865762afd0f3cbf431fa6f65a97",
+      "prefix_hex": "4d5a17010a0001000800a801a8013201",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 279,
+        "pages": 10,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 424,
+        "max_extra_paragraphs": 424,
+        "initial_ss": 306,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/SUBST.EXE",
+      "size": 9157,
+      "sha256": "e2bfc33c1fe327ef2c15eaf59e099ccbe0627c37a1daa4972217c3c13928215c",
+      "prefix_hex": "4d5ac5011200010008002b02ffff3d02",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 453,
+        "pages": 18,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 555,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 573,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/SYS.COM",
+      "size": 9702,
+      "sha256": "79ccf82f01ad54da58c11400ff4def26a0eeb2921606acce3f922ea8d81dab46",
+      "prefix_hex": "50b8e04bba1a243bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/SYSTEM/CPB.OVL",
+      "size": 2965,
+      "sha256": "b1178588a6b9b7b6dc027cbab1c4f19c3365738a49b0d275d735137889dc106a",
+      "prefix_hex": "144e0200000000000000000000000000"
+    },
+    {
+      "path": "DOS/SYSTEM/CPS.HLP",
+      "size": 15198,
+      "sha256": "a87e55bf5b1429baa0df16e8e7fc5aa63a1e0036d606b83fded2a3ed5185ac9a",
+      "prefix_hex": "467848210d0a47656e6572616c204865"
+    },
+    {
+      "path": "DOS/SYSTEM/CPSCHED.OVL",
+      "size": 13318,
+      "sha256": "0328975d82b46c373982640d4bad7cc59574a8eae29a4c5facb426ae65f504ed",
+      "prefix_hex": "e80c18cbe86c21cb0000000000000000"
+    },
+    {
+      "path": "DOS/SYSTEM/CPSHELP.OVL",
+      "size": 29982,
+      "sha256": "c9d7baa79c5e7182787b994b705c33fdafe843b01dfff39cb30e6f6866fc4957",
+      "prefix_hex": "4d5ab2003b002c000d002a00ffff6807",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 178,
+        "pages": 59,
+        "relocations": 44,
+        "header_paragraphs": 13,
+        "min_extra_paragraphs": 42,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 1896,
+        "initial_sp": 16,
+        "checksum": 0,
+        "initial_ip": 16,
+        "initial_cs": 0,
+        "relocation_table_offset": 32,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/SYSTEM/LIBPCT01.DLO",
+      "size": 131425,
+      "sha256": "dbacbdde151241d2450cb01cb9c3fb72686183b0a4977beef2c00a4636cc5513",
+      "prefix_hex": "5638305f4c4942000207cd07481a360a"
+    },
+    {
+      "path": "DOS/SYSTEM/RAMSETUP.HLP",
+      "size": 11180,
+      "sha256": "9ef89131082ae87f92591594a42e4616a5c492166a88d45d3e2c947fad02b5c2",
+      "prefix_hex": "467848210d0a48656c7020666f722052"
+    },
+    {
+      "path": "DOS/SYSTEM/SCHEDULE.HLP",
+      "size": 5546,
+      "sha256": "f1298454ba6d3fcca4e39a511465697883a3e460053f0dc56183c03d90409b19",
+      "prefix_hex": "467848210d0a48656c7020666f722053"
+    },
+    {
+      "path": "DOS/SYSTEM/SCHEDULE.OV1",
+      "size": 25799,
+      "sha256": "99dd5f1027d92390160378a7ceda5888df57c9da8085968629cbeb7f85dbfafc",
+      "prefix_hex": "4d5ac7003300010008004407ffff4d06",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 199,
+        "pages": 51,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 1860,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 1613,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/SYSTEM/VIEW.HLP",
+      "size": 18126,
+      "sha256": "9f0336c820e29d3cb4a4b8928986906f8bf2934ada313a67b8259b2b769256fb",
+      "prefix_hex": "467848210d0a48656c7020666f722056"
+    },
+    {
+      "path": "DOS/SYSTEM/VIEW.LIB",
+      "size": 94665,
+      "sha256": "39c5bd4c5cea6a3939fcf096cbba7490c02b85579fa7aa9fce47696fd5bd73de",
+      "prefix_hex": "43656e7472616c20506f696e7420536f"
+    },
+    {
+      "path": "DOS/SYSTEM/VIEW.OVL",
+      "size": 140299,
+      "sha256": "21adb472e46e14e04b9b1efa94b063c026f45e6a8dcb06fff42d96355f84cfb7",
+      "prefix_hex": "4d5a0b001301470be002a200a200821f",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 11,
+        "pages": 275,
+        "relocations": 2887,
+        "header_paragraphs": 736,
+        "min_extra_paragraphs": 162,
+        "max_extra_paragraphs": 162,
+        "initial_ss": 8066,
+        "initial_sp": 2048,
+        "checksum": 782,
+        "initial_ip": 16,
+        "initial_cs": 24,
+        "relocation_table_offset": 30,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/TREE.COM",
+      "size": 5247,
+      "sha256": "4f6a59af3be68477b3d5c8556d48a2327babca62f771bbd3ed22c02f4d4a0284",
+      "prefix_hex": "50b8832ebab4123bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/UMBCGA.SYS",
+      "size": 1603,
+      "sha256": "48490c3758adff921119eabb5421d68d2c728526f054cc60d6090d34069296e4",
+      "prefix_hex": "ffffffff008068017301554d425f4347",
+      "device_header_candidate": {
+        "attributes": 32768,
+        "strategy_offset": 360,
+        "interrupt_offset": 371,
+        "name_or_unit_bytes_hex": "554d425f43474120"
+      }
+    },
+    {
+      "path": "DOS/UMBEMS.SYS",
+      "size": 1721,
+      "sha256": "15011ba28ccd74bc4f346d8729fa6da1c09fb1e1dd5bbcda8fd46c38bb42d38d",
+      "prefix_hex": "ffffffff0080d800e300554d425f454d",
+      "device_header_candidate": {
+        "attributes": 32768,
+        "strategy_offset": 216,
+        "interrupt_offset": 227,
+        "name_or_unit_bytes_hex": "554d425f454d5320"
+      }
+    },
+    {
+      "path": "DOS/UMBHERC.SYS",
+      "size": 4272,
+      "sha256": "12476343898d16ae6ffdf3d35e7e46865abbed443f8698a877cfcd07b97f43d3",
+      "prefix_hex": "ffffffff008059016401554d425f4845",
+      "device_header_candidate": {
+        "attributes": 32768,
+        "strategy_offset": 345,
+        "interrupt_offset": 356,
+        "name_or_unit_bytes_hex": "554d425f48455243"
+      }
+    },
+    {
+      "path": "DOS/UMBMONO.SYS",
+      "size": 1647,
+      "sha256": "ad01d0646e0768d20e786d041b29419a8cccac082fa29c35376cca578c405358",
+      "prefix_hex": "ffffffff008058016301554d425f4d4f",
+      "device_header_candidate": {
+        "attributes": 32768,
+        "strategy_offset": 344,
+        "interrupt_offset": 355,
+        "name_or_unit_bytes_hex": "554d425f4d4f4e4f"
+      }
+    },
+    {
+      "path": "DOS/UNDEL.HLP",
+      "size": 59056,
+      "sha256": "47fd3b466119b37a9adeb457f07cc5ce2f231d7510a9b60a4783442fd6b10001",
+      "prefix_hex": "467848210d0a48656c7020666f722055"
+    },
+    {
+      "path": "DOS/UNDELETE.EXE",
+      "size": 212979,
+      "sha256": "2997fb39e318d34cc608486275e5f29240ad2decb7dd4828c2dac407e99c4125",
+      "prefix_hex": "4d5a0b000001e4084002cd11cd11cd2d",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 11,
+        "pages": 256,
+        "relocations": 2276,
+        "header_paragraphs": 576,
+        "min_extra_paragraphs": 4557,
+        "max_extra_paragraphs": 4557,
+        "initial_ss": 11725,
+        "initial_sp": 6144,
+        "checksum": 0,
+        "initial_ip": 1900,
+        "initial_cs": 6617,
+        "relocation_table_offset": 30,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/UNFORMAT.COM",
+      "size": 12614,
+      "sha256": "909fbe5287b541535375f6bee03da52b5625f914afcf47cae95b15702697fe18",
+      "prefix_hex": "50b8405bba7a2f3bc473748bc42d4203",
+      "pklite_marker_offset": 48
+    },
+    {
+      "path": "DOS/UNPACK2.EXE",
+      "size": 37942,
+      "sha256": "2cae4b294d0075fc3fc180d207a3fb946e2fb51216b1492d006a935f185ec7f8",
+      "prefix_hex": "4d5a36004b0000002000b818ffffd419",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 54,
+        "pages": 75,
+        "relocations": 0,
+        "header_paragraphs": 32,
+        "min_extra_paragraphs": 6328,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 6612,
+        "initial_sp": 128,
+        "checksum": 0,
+        "initial_ip": 16,
+        "initial_cs": 2315,
+        "relocation_table_offset": 30,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/VIEW.EXE",
+      "size": 209728,
+      "sha256": "89268e574140063ac1ad610c37239cf57189b6a377ad33bcf1bc42f8fa816599",
+      "prefix_hex": "4d5a900083015a10a0040000ffffa12b",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 144,
+        "pages": 387,
+        "relocations": 4186,
+        "header_paragraphs": 1184,
+        "min_extra_paragraphs": 0,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 11169,
+        "initial_sp": 128,
+        "checksum": 0,
+        "initial_ip": 0,
+        "initial_cs": 0,
+        "relocation_table_offset": 62,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "DOS/VIEW.OHP",
+      "size": 19432,
+      "sha256": "9d3bc9506dc6a3ae756244e152df2d9ef7274b17bcbb1e263255f406ecbe2a71",
+      "prefix_hex": "46424846e04b0000983b0000025b0a54"
+    },
+    {
+      "path": "DOS/XCOPY.EXE",
+      "size": 11614,
+      "sha256": "2a5fdf2bc9c6eb1296c19b213208abdef0b0633ddd887e0db1e6c0d7077ad2b0",
+      "prefix_hex": "4d5a5e011700010008006802ffffd602",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 350,
+        "pages": 23,
+        "relocations": 1,
+        "header_paragraphs": 8,
+        "min_extra_paragraphs": 616,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 726,
+        "initial_sp": 512,
+        "checksum": 0,
+        "initial_ip": 256,
+        "initial_cs": 65520,
+        "relocation_table_offset": 82,
+        "overlay": 0
+      },
+      "pklite_marker_offset": 30
+    },
+    {
+      "path": "DOS/XDF.COM",
+      "size": 3390,
+      "sha256": "41ac8336a327583c0e88b8c1548cf4f53e605b6472821f1bf93fed2d0b3ba2a5",
+      "prefix_hex": "e9350a00000000000000000000000000"
+    },
+    {
+      "path": "DOS/XDFCOPY.EXE",
+      "size": 31737,
+      "sha256": "ead1899af69811b8afe8217900b392ac999061d1076d1fa05ca4d40837e27cc2",
+      "prefix_hex": "4d5af9013e001d0020007107ffffbd07",
+      "mz_header": {
+        "signature": 23117,
+        "last_page_bytes": 505,
+        "pages": 62,
+        "relocations": 29,
+        "header_paragraphs": 32,
+        "min_extra_paragraphs": 1905,
+        "max_extra_paragraphs": 65535,
+        "initial_ss": 1981,
+        "initial_sp": 30000,
+        "checksum": 0,
+        "initial_ip": 17920,
+        "initial_cs": 0,
+        "relocation_table_offset": 30,
+        "overlay": 0
+      }
+    },
+    {
+      "path": "images/pcdos2000/disk01.img",
+      "size": 1474560,
+      "sha256": "9024f618aafb2f72c1f972a2b27477602dc218609fafa827d36a7f39fd22c3d6",
+      "prefix_hex": "eb3c9049424d2020372e300002010100",
+      "pklite_marker_offset": 148510
+    },
+    {
+      "path": "images/pcdos2000/disk02.img",
+      "size": 1474560,
+      "sha256": "7201ce7307d21cf0b8578c66f7078932d026f00c31d73fe43e40f3661d99bc1b",
+      "prefix_hex": "eb3c9049424d2020372e300002010100"
+    },
+    {
+      "path": "images/pcdos2000/disk03.img",
+      "size": 1474560,
+      "sha256": "ca1638b799ce20f0c2b63ab12bfd8d629c5d855db5c339b0bdde5a0583803e39",
+      "prefix_hex": "eb3c9049424d2020372e300002010100"
+    },
+    {
+      "path": "images/pcdos2000/disk04.img",
+      "size": 1474560,
+      "sha256": "387bda55541b29c2ee64540fcced7f4670122376720fd550a0e2f48a7e1bbd36",
+      "prefix_hex": "eb3c9049424d2020372e300002010100"
+    },
+    {
+      "path": "images/pcdos2000/disk05.img",
+      "size": 1474560,
+      "sha256": "f4ae84fdb4b69f96bcc4fbf37096e71ecfd46fb3cd2589b7cc5a93b504bbc392",
+      "prefix_hex": "eb3c9049424d2020372e300002010100"
+    },
+    {
+      "path": "images/pcdos2000/disk06.img",
+      "size": 1474560,
+      "sha256": "7bad709b8c8abb76f9c0360d201e0769404fa66d87cfaf64fd4d5c79ba62bdb6",
+      "prefix_hex": "eb3c9049424d2020372e300002010100"
+    },
+    {
+      "path": "images/win311/Disk01.img",
+      "size": 1474560,
+      "sha256": "e25b14977909417decc4f66552d0d9203e5e9fd7db218618045800689cd00b9a",
+      "prefix_hex": "eb3c904d53444f53342e300002010100"
+    },
+    {
+      "path": "images/win311/Disk02.img",
+      "size": 1474560,
+      "sha256": "605ad983dd31ef67530932b73859d9dd66b7ff8c4b98e1a5b9b2969090e61260",
+      "prefix_hex": "eb3c904d53444f53342e300002010100"
+    },
+    {
+      "path": "images/win311/Disk03.img",
+      "size": 1474560,
+      "sha256": "4cf217bd4d90c19810373ce220cb19ee179c47d65dd3381708be03f9c0fb3372",
+      "prefix_hex": "eb3c904d53444f53342e300002010100",
+      "pklite_marker_offset": 901150
+    },
+    {
+      "path": "images/win311/Disk04.img",
+      "size": 1474560,
+      "sha256": "99746e8858d100c8e7101f7b78f730cb96e235b10160f3c29d73c49bf843ab85",
+      "prefix_hex": "eb3c904d53444f53342e300002010100"
+    },
+    {
+      "path": "images/win311/Disk05.img",
+      "size": 1474560,
+      "sha256": "89bf30cd8e3dbe0030f8765d7fabf2311169284b44e1b0c1e825a17b56e4d91a",
+      "prefix_hex": "eb3c904d53444f53342e300002010100"
+    },
+    {
+      "path": "images/win311/Disk06.img",
+      "size": 1474560,
+      "sha256": "5b740ab651fba8326adc85162e144684de5419104d0e3f05e415badbde6b75c2",
+      "prefix_hex": "eb3c904d53444f53342e300002010100",
+      "pklite_marker_offset": 536606
+    },
+    {
+      "path": "images/win311/Disk07.img",
+      "size": 1474560,
+      "sha256": "68635c62f2664e9e53398a02305c22888a8d4ec720d05894d10b6b9a33f93fac",
+      "prefix_hex": "eb3c904d53444f53342e300002010100"
+    },
+    {
+      "path": "images/win311/Disk08.img",
+      "size": 1474560,
+      "sha256": "454c5aa20389c02ce7f518923523e0579495f1672aa1d3fc755e37c03b117f9e",
+      "prefix_hex": "eb3c904d53444f53342e300002010100"
+    }
+  ]
+}
